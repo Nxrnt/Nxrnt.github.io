@@ -141,9 +141,12 @@
           <span class="panel-label">02 / ABOUT</span>
           <span class="panel-tc">TC 00:01:22:08</span>
         </div>
-        <div class="panel-body">
-          <h2 class="section-heading" id="about-heading">Who's editing?</h2>
-          <p class="about-intro">Gaming, VTuber and meme edits for creators who actually know their audience. Fast cuts, tight pacing, captions that don't suck — built for gaming and VTuber humour. Open to IRL projects.</p>
+        <div class="panel-body about-intro-body">
+          <img src="images/Avatar.png" alt="EditorNixie" class="about-avatar" width="100" height="100">
+          <div>
+            <h2 class="section-heading" id="about-heading">Who's editing?</h2>
+            <p class="about-intro">Gaming, VTuber and meme edits for creators who actually know their audience. Fast cuts, tight pacing, captions that don't suck — built for gaming and VTuber humour. Open to IRL projects.</p>
+          </div>
         </div>
       </div>
 
@@ -353,8 +356,9 @@
     </div>
   </footer>
 
-  <!-- config.js is gitignored locally / injected by GitHub Actions on deploy -->
-  <script src="config.js"></script>
+  <!-- Default config — overwritten by config.js when present (locally) or injected by GitHub Actions on deploy -->
+  <script>window.YT_CONFIG = { apiKey: '' };</script>
+  <script src="config.js" onerror="void 0"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

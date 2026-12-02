@@ -199,55 +199,58 @@ function populateCarousel(clients) {
   });
 }
 
-async function initClients(channelUrls) {
+async function initClients(clientConfig) {
   const track = document.getElementById('clientTrack');
   if (!track) return;
 
-  if (!channelUrls.length) {
+  if (!clientConfig.length) {
     const msg       = document.createElement('span');
     msg.className   = 'carousel-empty';
-    msg.textContent = 'Add YouTube channel URLs to data/clients.json';
+    msg.textContent = 'Add entries to data/clients.json';
     track.appendChild(msg);
     return;
   }
+
+  /* Split: strings are YouTube URLs to fetch; objects are manual entries (shown immediately) */
+  const youtubeUrls   = clientConfig.filter(c => typeof c === 'string');
+  const manualClients = clientConfig.filter(c => c && typeof c === 'object');
 
   const apiKey = getApiKey();
+  let youtubeClients = [];
 
-  /* No API key — render link-only placeholder cards */
-  if (!apiKey) {
-    populateCarousel(channelUrls.map((url, i) => ({
-      name: `Client ${i + 1}`, handle: url, subs: null, pfp: null, link: url,
-    })));
-    return;
+  if (youtubeUrls.length) {
+    if (!apiKey) {
+      /* No key — show link-only placeholders for YouTube entries */
+      youtubeClients = youtubeUrls.map((url, i) => ({
+        name: `Client ${i + 1}`, handle: url, subs: null, pfp: null, link: url,
+      }));
+    } else {
+      const cached = readCache();
+      if (cached) {
+        youtubeClients = cached;
+      } else {
+        const status       = document.createElement('span');
+        status.className   = 'carousel-status';
+        status.textContent = 'Loading channels…';
+        track.appendChild(status);
+
+        try {
+          const settled = await Promise.allSettled(youtubeUrls.map(fetchChannel));
+          youtubeClients = settled.map((r, i) =>
+            (r.status === 'fulfilled' && r.value)
+              ? r.value
+              : { name: youtubeUrls[i], handle: youtubeUrls[i], subs: null, pfp: null, link: youtubeUrls[i] }
+          );
+          writeCache(youtubeClients);
+        } catch (err) {
+          console.error('Client carousel fetch failed:', err);
+        }
+      }
+    }
   }
 
-  /* Serve from cache if fresh */
-  const cached = readCache();
-  if (cached) { populateCarousel(cached); return; }
-
-  /* Loading state */
-  const status       = document.createElement('span');
-  status.className   = 'carousel-status';
-  status.textContent = 'Loading channels…';
-  track.appendChild(status);
-
-  try {
-    const settled = await Promise.allSettled(channelUrls.map(fetchChannel));
-    const clients = settled.map((r, i) =>
-      (r.status === 'fulfilled' && r.value)
-        ? r.value
-        : { name: channelUrls[i], handle: channelUrls[i], subs: null, pfp: null, link: channelUrls[i] }
-    );
-    writeCache(clients);
-    populateCarousel(clients);
-  } catch (err) {
-    console.error('Client carousel fetch failed:', err);
-    track.innerHTML = '';
-    const msg       = document.createElement('span');
-    msg.className   = 'carousel-status';
-    msg.textContent = 'Could not load channel data.';
-    track.appendChild(msg);
-  }
+  /* Manual entries first (real images, no API needed), then YouTube-fetched */
+  populateCarousel([...manualClients, ...youtubeClients]);
 }
 
 
