@@ -134,8 +134,8 @@ function makeClientCard(client) {
 }
 
 /* rAF-based seamless scroll — no CSS animation */
-function startCarousel(track, origCount) {
-  const SPEED = 55; // px per second
+function startCarousel(track, origCount, speed = 55) {
+  const SPEED = speed; // px per second
   let pos    = 0;
   let last   = null;
   let paused = false;
@@ -195,7 +195,7 @@ function populateCarousel(clients) {
     const origCount = track.children.length;
     Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
 
-    startCarousel(track, origCount);
+    startCarousel(track, origCount, 42); /* client carousel — slowest */
   });
 }
 
@@ -255,68 +255,96 @@ async function initClients(clientConfig) {
 
 
 /* =====================================================
-   WORK GRID
+   WORK CAROUSELS
    ===================================================== */
 
-function renderProjects(projects, filter) {
-  const grid = document.getElementById('work-grid');
-  if (!grid) return;
+function makeWorkCard(project) {
+  const isShort  = project.type === 'short';
+  const tagClass = isShort ? 'card-tag--short' : 'card-tag--long';
+  const tagLabel = isShort ? 'Short'            : 'Long';
+  const cardMod  = isShort ? 'work-card--short' : 'work-card--long';
 
-  const list = filter === 'all'
-    ? projects
-    : projects.filter(p => p.type === filter);
+  const el = document.createElement(project.link ? 'a' : 'div');
+  el.className = `work-card ${cardMod}`;
+  if (project.link) {
+    el.href   = project.link;
+    el.target = '_blank';
+    el.rel    = 'noopener noreferrer';
+  }
 
-  if (!list.length) {
-    grid.innerHTML = '<p class="no-work">No work to show for this filter yet.</p>';
+  const thumb = document.createElement('div');
+  thumb.className = 'card-thumb';
+
+  const tag       = document.createElement('span');
+  tag.className   = `card-tag ${tagClass}`;
+  tag.textContent = tagLabel;
+  thumb.appendChild(tag);
+
+  if (project.thumb) {
+    const img   = document.createElement('img');
+    img.src     = project.thumb;
+    img.alt     = '';
+    img.loading = 'lazy';
+    thumb.appendChild(img);
+  } else {
+    const ph       = document.createElement('span');
+    ph.className   = 'card-thumb-placeholder';
+    ph.textContent = '[TBC]';
+    thumb.appendChild(ph);
+  }
+
+  const info = document.createElement('div');
+  info.className = 'card-info';
+
+  const title       = document.createElement('span');
+  title.className   = 'card-title';
+  title.textContent = project.title;
+
+  const creator       = document.createElement('span');
+  creator.className   = 'card-creator';
+  creator.textContent = project.creator;
+
+  info.append(title, creator);
+
+  if (project.desc) {
+    const desc       = document.createElement('span');
+    desc.className   = 'card-desc';
+    desc.textContent = project.desc;
+    info.appendChild(desc);
+  }
+
+  el.append(thumb, info);
+  return el;
+}
+
+function populateWorkCarousel(projects, trackId, speed = 55) {
+  const track = document.getElementById(trackId);
+  if (!track) return;
+
+  track.innerHTML = '';
+
+  if (!projects.length) {
+    const msg       = document.createElement('span');
+    msg.className   = 'carousel-empty';
+    msg.textContent = 'No projects yet — add entries to data/projects.json';
+    track.appendChild(msg);
     return;
   }
 
-  grid.innerHTML = list.map(p => {
-    const isShort  = p.type === 'short';
-    const tagClass = isShort ? 'card-tag--short'    : 'card-tag--long';
-    const tagLabel = isShort ? 'Short form'          : 'Long form';
-    const cardMod  = isShort ? 'project-card--short' : 'project-card--long';
+  projects.forEach(p => track.appendChild(makeWorkCard(p)));
 
-    const thumbContent = p.thumb
-      ? `<img src="${p.thumb}" alt="${p.title} — thumbnail" loading="lazy">`
-      : `<span class="card-thumb-placeholder">[TBC: permission]</span>`;
+  requestAnimationFrame(() => {
+    const oneSetW = track.scrollWidth;
+    const wrapW   = track.parentElement?.offsetWidth || 900;
+    const reps    = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
 
-    const inner = `
-      <div class="card-thumb">
-        <span class="card-tag ${tagClass}" aria-label="${tagLabel}">${tagLabel}</span>
-        ${thumbContent}
-      </div>
-      <div class="card-info">
-        <span class="card-title">${p.title}</span>
-        <span class="card-creator">${p.creator}</span>
-        ${p.desc ? `<span class="card-desc">${p.desc}</span>` : ''}
-      </div>`;
+    for (let i = 1; i < reps; i++) {
+      projects.forEach(p => track.appendChild(makeWorkCard(p)));
+    }
 
-    return p.link
-      ? `<a href="${p.link}" target="_blank" rel="noopener noreferrer"
-            class="project-card ${cardMod}"
-            aria-label="View ${p.title} (opens in new tab)">${inner}</a>`
-      : `<div class="project-card ${cardMod}" aria-label="${p.title}">${inner}</div>`;
-  }).join('');
-}
-
-
-/* =====================================================
-   FILTER TABS
-   ===================================================== */
-
-function initFilters(projects) {
-  const buttons = document.querySelectorAll('.filter-btn');
-  buttons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      buttons.forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-      renderProjects(projects, btn.dataset.filter);
-    });
+    const origCount = track.children.length;
+    Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
+    startCarousel(track, origCount, speed);
   });
 }
 
@@ -383,18 +411,17 @@ function initMobileNav() {
    ===================================================== */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  /* Fetch data files in parallel */
   const [projectsRes, clientsRes] = await Promise.allSettled([
     fetch('data/projects.json').then(r => r.json()),
     fetch('data/clients.json').then(r => r.json()),
   ]);
 
-  const projects    = projectsRes.status === 'fulfilled' ? projectsRes.value : [];
-  const channelUrls = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];
+  const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : [];
+  const clientConfig = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];
 
-  renderProjects(projects, 'all');
-  initFilters(projects);
-  initClients(channelUrls);
+  populateWorkCarousel(projects.filter(p => p.type === 'short'), 'short-track', 32);
+  populateWorkCarousel(projects.filter(p => p.type === 'long'),  'long-track',  68);
+  initClients(clientConfig);
   initPlayhead();
   initScrollFade();
   initMobileNav();

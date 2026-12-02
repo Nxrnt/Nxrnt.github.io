@@ -472,83 +472,66 @@ img {
 /* =====================
    WORK SECTION
    ===================== */
-.filter-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
+.work-carousel-section {
+  margin-bottom: 2rem;
 }
 
-.filter-btn {
+.work-carousel-section:last-child {
+  margin-bottom: 0;
+}
+
+.work-carousel-label {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--grey-600);
-  border-radius: 3px;
-  background: transparent;
   color: var(--ash);
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  margin-bottom: 0.6rem;
 }
 
-.filter-btn:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-.filter-btn.active {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--black);
-}
-
-/* Work grid */
-.work-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.no-work {
-  grid-column: 1 / -1;
-  color: var(--ash);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8rem;
-}
-
-/* Project card */
-.project-card {
+/* Work carousel cards */
+.work-card {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
   background: var(--grey-800);
   border: 1px solid var(--grey-600);
   border-radius: 4px;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
   text-decoration: none;
   color: var(--bone);
   transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.project-card:hover {
+.work-card:hover {
   transform: translateY(-3px);
   border-color: var(--gold);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
-/* Short form: 9:16 */
-.project-card--short .card-thumb {
+.work-card--short {
+  width: 150px;
+  position: relative;
+}
+
+.work-card--short .card-thumb {
   aspect-ratio: 9 / 16;
 }
 
-/* Long form: 16:9, spans 2 columns */
-.project-card--long {
-  grid-column: span 2;
+.work-card--short .card-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to bottom, transparent, rgba(10, 10, 11, 0.93) 42%);
+  padding: 2rem 0.75rem 0.75rem;
 }
 
-.project-card--long .card-thumb {
+.work-card--long {
+  width: 300px;
+}
+
+.work-card--long .card-thumb {
   aspect-ratio: 16 / 9;
 }
 
@@ -556,19 +539,25 @@ img {
   background: var(--grey-900);
   position: relative;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
+  /* width comes from parent; height from aspect-ratio on the card modifier */
 }
 
 .card-thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .card-thumb-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.6rem;
   color: var(--grey-600);
@@ -617,6 +606,9 @@ img {
   font-weight: 600;
   color: var(--bone);
   line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-creator,
@@ -624,6 +616,9 @@ img {
   font-size: 0.75rem;
   color: var(--ash);
   line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* =====================
@@ -1085,10 +1080,6 @@ img {
     grid-template-columns: 1fr;
   }
 
-  .work-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .contact-links {
     grid-template-columns: 1fr;
   }
@@ -1121,14 +1112,6 @@ img {
 
   .panel-full {
     grid-column: 1;
-  }
-
-  .work-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .project-card--long {
-    grid-column: 1 / -1;
   }
 
   .rates-row {
