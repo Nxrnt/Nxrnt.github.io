@@ -955,35 +955,13 @@ img {
   gap: 0.65rem;
 }
 
-/* Software app badge icons */
+/* Software app icons */
 .tool-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
   flex-shrink: 0;
-  line-height: 1;
-}
-
-.tool-icon--pr {
-  background: #2C2152;
-  color: #9999FF;
-}
-
-.tool-icon--ae {
-  background: #1A1A44;
-  color: #9999FF;
-}
-
-.tool-icon--ps {
-  background: #0A2840;
-  color: #31A8FF;
+  object-fit: contain;
 }
 
 /* Process steps */
