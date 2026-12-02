@@ -1095,6 +1095,13 @@ img {
   color: var(--ash);
 }
 
+.local-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--pink);
+  margin-top: 0.25rem;
+}
+
 .contact-links {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

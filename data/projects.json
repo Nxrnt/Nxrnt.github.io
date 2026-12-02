@@ -1,20 +1,34 @@
-[
-  {
-    "id": "p1",
-    "title": "Hello World!",
-    "creator": "Lucia",
-    "type": "short",
-    "desc": "Hello World!",
-    "thumb": null,
-    "link": null
-  },
-  {
-    "id": "p2",
-    "title": "[TBC: permission]",
-    "creator": "[TBC: permission]",
-    "type": "long",
-    "desc": "[TBC: e.g. \"2-hr Twitch VOD → 10-min YouTube video\"]",
-    "thumb": null,
-    "link": null
-  }
-]
+{
+  "short": [
+    {
+      "title": "Hello World!",
+      "creator": "Lucia",
+      "desc": "Short form edit",
+      "thumb": null,
+      "link": null
+    },
+    {
+      "title": "[TBC: permission]",
+      "creator": "[TBC]",
+      "desc": "[TBC]",
+      "thumb": null,
+      "link": null
+    }
+  ],
+  "long": [
+    {
+      "title": "[TBC: permission]",
+      "creator": "[TBC]",
+      "desc": "[TBC]",
+      "thumb": null,
+      "link": null
+    },
+    {
+      "title": "[TBC: permission]",
+      "creator": "[TBC]",
+      "desc": "[TBC]",
+      "thumb": null,
+      "link": null
+    }
+  ]
+}

@@ -258,8 +258,8 @@ async function initClients(clientConfig) {
    WORK CAROUSELS
    ===================================================== */
 
-function makeWorkCard(project) {
-  const isShort  = project.type === 'short';
+function makeWorkCard(project, type) {
+  const isShort  = type === 'short';
   const tagClass = isShort ? 'card-tag--short' : 'card-tag--long';
   const tagLabel = isShort ? 'Short'            : 'Long';
   const cardMod  = isShort ? 'work-card--short' : 'work-card--long';
@@ -317,7 +317,7 @@ function makeWorkCard(project) {
   return el;
 }
 
-function populateWorkCarousel(projects, trackId, speed = 55) {
+function populateWorkCarousel(projects, trackId, type, speed = 55) {
   const track = document.getElementById(trackId);
   if (!track) return;
 
@@ -331,7 +331,7 @@ function populateWorkCarousel(projects, trackId, speed = 55) {
     return;
   }
 
-  projects.forEach(p => track.appendChild(makeWorkCard(p)));
+  projects.forEach(p => track.appendChild(makeWorkCard(p, type)));
 
   requestAnimationFrame(() => {
     const oneSetW = track.scrollWidth;
@@ -339,7 +339,7 @@ function populateWorkCarousel(projects, trackId, speed = 55) {
     const reps    = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
 
     for (let i = 1; i < reps; i++) {
-      projects.forEach(p => track.appendChild(makeWorkCard(p)));
+      projects.forEach(p => track.appendChild(makeWorkCard(p, type)));
     }
 
     const origCount = track.children.length;
@@ -452,6 +452,26 @@ function initSaleBanner(sale) {
 
 
 /* =====================================================
+   LONDON CLOCK
+   ===================================================== */
+
+function initLondonClock() {
+  const el = document.getElementById('london-clock');
+  if (!el) return;
+
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false,
+  });
+
+  function tick() { el.textContent = fmt.format(new Date()); }
+  tick();
+  setInterval(tick, 1000);
+}
+
+
+/* =====================================================
    SCROLL PLAYHEAD
    ===================================================== */
 
@@ -519,16 +539,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     fetch('data/sale.json').then(r => r.json()),
   ]);
 
-  const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : [];
+  const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : {};
   const clientConfig = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];
   const sale         = saleRes.status     === 'fulfilled' ? saleRes.value     : null;
 
   initSaleBanner(sale);
 
-  populateWorkCarousel(projects.filter(p => p.type === 'short'), 'short-track', 32);
-  populateWorkCarousel(projects.filter(p => p.type === 'long'),  'long-track',  68);
+  populateWorkCarousel(projects.short ?? [], 'short-track', 'short', 32);
+  populateWorkCarousel(projects.long  ?? [], 'long-track',  'long',  68);
   initClients(clientConfig);
   initPlayhead();
   initScrollFade();
   initMobileNav();
+  initLondonClock();
 });
