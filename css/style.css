@@ -51,7 +51,7 @@ body {
   line-height: 1.6;
   background-color: var(--black);
   color: var(--bone);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Grenze Gotisch only at 28px+ — applied selectively below */
@@ -146,10 +146,13 @@ img {
 /* =====================
    HEADER
    ===================== */
-.site-header {
+.site-top {
   position: sticky;
   top: 0;
   z-index: 100;
+}
+
+.site-header {
   background: rgba(10, 10, 11, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -244,13 +247,74 @@ img {
 }
 
 /* =====================
+   SALE BANNER
+   ===================== */
+.sale-banner {
+  display: none;
+  background: #1a1208;
+  border-bottom: 1px solid rgba(240,160,48,0.5);
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.45rem 3rem;
+  min-height: 36px;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+.sale-banner.active { display: flex; }
+
+.sale-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 500;
+  background: var(--gold);
+  color: var(--black);
+  padding: 0.15rem 0.55rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.sale-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--bone);
+  text-align: center;
+}
+
+.sale-ends {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--ash);
+  flex-shrink: 0;
+}
+
+.sale-close {
+  position: absolute;
+  right: 1rem;
+  background: none;
+  border: none;
+  color: var(--ash);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.sale-close:hover { color: var(--bone); }
+
+/* =====================
    PAGE SECTION WRAPPER
    ===================== */
-/* Offset anchor scroll by the sticky header height so sections aren't hidden under it */
+/* Offset anchor scroll by the sticky top bar height (header + optional sale banner) */
 #work,
 #about,
 #contact {
-  scroll-margin-top: 64px;
+  scroll-margin-top: var(--top-offset, 64px);
 }
 
 .page-section {
@@ -1007,6 +1071,10 @@ img {
   line-height: 1.2;
 }
 
+.rate-block--turnaround .rate-price {
+  color: var(--pink);
+}
+
 /* TBC placeholders */
 .tbc {
   color: var(--pink);
@@ -1019,7 +1087,7 @@ img {
 .reply-note {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.78rem;
-  color: var(--ash);
+  color: var(--pink);
   margin-top: 0.5rem;
 }
 

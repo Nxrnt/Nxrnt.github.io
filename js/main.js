@@ -98,7 +98,7 @@ function makeClientCard(client) {
     el.target = '_blank';
     el.rel    = 'noopener noreferrer';
     el.setAttribute('aria-label',
-      `${client.name}${client.subs ? ' — ' + client.subs : ''} (opens in new tab)`);
+      `${client.name}${client.subs ? ', ' + client.subs : ''} (opens in new tab)`);
   }
 
   const pfp = document.createElement('div');
@@ -350,6 +350,108 @@ function populateWorkCarousel(projects, trackId, speed = 55) {
 
 
 /* =====================================================
+   SALE BANNER
+   ===================================================== */
+
+/* Parse "YYYY-MM-DD HH:MM:SS" as Europe/London local time → UTC Date.
+   Uses the browser's Intl engine so BST/GMT is handled automatically. */
+function parseLondonDatetime(str) {
+  const [datePart, timePart] = str.trim().split(' ');
+  const [year, month, day]   = datePart.split('-').map(Number);
+  const [hour, min, sec]     = (timePart || '00:00:00').split(':').map(Number);
+
+  /* Find what UTC offset London has at approximately that moment by asking
+     Intl to format a candidate UTC timestamp in London time, then compare. */
+  function londonOffsetMs(utcTs) {
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/London',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false,
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(new Date(utcTs)).map(p => [p.type, +p.value]));
+    const londonUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+    return utcTs - londonUtc;
+  }
+
+  const naiveUtc  = Date.UTC(year, month - 1, day, hour, min, sec);
+  const offsetMs  = londonOffsetMs(naiveUtc);
+  return new Date(naiveUtc + offsetMs);
+}
+
+function formatCountdown(ms) {
+  if (ms <= 0) return 'Expired';
+  const s   = Math.floor(ms / 1000);
+  const sec = s % 60;
+  const m   = Math.floor(s / 60);
+  const min = m % 60;
+  const h   = Math.floor(m / 60);
+  const hr  = h % 24;
+  const day = Math.floor(h / 24);
+  return (day ? day + 'd ' : '') + (hr ? hr + 'h ' : '') + (min ? min + 'm ' : '') + sec + 's';
+}
+
+function initSaleBanner(sale) {
+  if (!sale?.active) return;
+  if (sessionStorage.getItem('sale-dismissed')) return;
+
+  const banner = document.getElementById('sale-banner');
+  if (!banner) return;
+
+  /* If ends is set and already expired, skip the banner entirely */
+  const endDate = sale.ends ? parseLondonDatetime(sale.ends) : null;
+  if (endDate && endDate <= new Date()) return;
+
+  const label       = document.createElement('span');
+  label.className   = 'sale-label';
+  label.textContent = sale.label || 'SALE';
+
+  const text       = document.createElement('span');
+  text.className   = 'sale-text';
+  text.textContent = sale.text || '';
+
+  banner.append(label, text);
+
+  if (endDate) {
+    const ends     = document.createElement('span');
+    ends.className = 'sale-ends';
+    banner.appendChild(ends);
+
+    function tick() {
+      const remaining = endDate - new Date();
+      if (remaining <= 0) {
+        banner.classList.remove('active');
+        return;
+      }
+      ends.textContent = 'Ends in ' + formatCountdown(remaining);
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  const close     = document.createElement('button');
+  close.className = 'sale-close';
+  close.setAttribute('aria-label', 'Dismiss');
+  close.textContent = '×';
+  close.addEventListener('click', () => {
+    banner.classList.remove('active');
+    sessionStorage.setItem('sale-dismissed', '1');
+  });
+  banner.appendChild(close);
+
+  banner.classList.add('active');
+
+  /* Keep --top-offset in sync so anchor scrolls clear the full sticky bar */
+  requestAnimationFrame(() => {
+    const siteTop = document.querySelector('.site-top');
+    if (siteTop) {
+      document.documentElement.style.setProperty('--top-offset', siteTop.offsetHeight + 'px');
+    }
+  });
+}
+
+
+/* =====================================================
    SCROLL PLAYHEAD
    ===================================================== */
 
@@ -411,13 +513,17 @@ function initMobileNav() {
    ===================================================== */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const [projectsRes, clientsRes] = await Promise.allSettled([
+  const [projectsRes, clientsRes, saleRes] = await Promise.allSettled([
     fetch('data/projects.json').then(r => r.json()),
     fetch('data/clients.json').then(r => r.json()),
+    fetch('data/sale.json').then(r => r.json()),
   ]);
 
   const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : [];
   const clientConfig = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];
+  const sale         = saleRes.status     === 'fulfilled' ? saleRes.value     : null;
+
+  initSaleBanner(sale);
 
   populateWorkCarousel(projects.filter(p => p.type === 'short'), 'short-track', 32);
   populateWorkCarousel(projects.filter(p => p.type === 'long'),  'long-track',  68);
