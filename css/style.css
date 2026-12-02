@@ -510,21 +510,11 @@ img {
 }
 
 .work-card--short {
-  width: 150px;
-  position: relative;
+  width: 200px;
 }
 
 .work-card--short .card-thumb {
   aspect-ratio: 9 / 16;
-}
-
-.work-card--short .card-info {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: linear-gradient(to bottom, transparent, rgba(10, 10, 11, 0.93) 42%);
-  padding: 2rem 0.75rem 0.75rem;
 }
 
 .work-card--long {
