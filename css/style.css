@@ -62,7 +62,15 @@ h2 {
   color: var(--bone);
 }
 
-h3,
+h3 {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+  margin-bottom: 0.5rem;
+}
+
 h4 {
   font-family: 'IBM Plex Sans', sans-serif;
   font-size: 1rem;
