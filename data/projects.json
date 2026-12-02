@@ -1,0 +1,34 @@
+{
+  "short": [
+    {
+      "title": "Hello World!",
+      "creator": "Lucia",
+      "desc": "Short form edit",
+      "thumb": null,
+      "link": null
+    },
+    {
+      "title": "[TBC: permission]",
+      "creator": "[TBC]",
+      "desc": "[TBC]",
+      "thumb": null,
+      "link": null
+    }
+  ],
+  "long": [
+    {
+      "title": "[TBC: permission]",
+      "creator": "[TBC]",
+      "desc": "[TBC]",
+      "thumb": null,
+      "link": null
+    },
+    {
+      "title": "[TBC: permission]",
+      "creator": "[TBC]",
+      "desc": "[TBC]",
+      "thumb": null,
+      "link": null
+    }
+  ]
+}
