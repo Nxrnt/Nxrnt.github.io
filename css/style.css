@@ -54,10 +54,10 @@ body {
   overflow-x: clip;
 }
 
-/* Grenze Gotisch only at 28px+ — applied selectively below */
+/* Germania One only at 28px+ — applied selectively below */
 h1,
 h2 {
-  font-family: 'Grenze Gotisch', serif;
+  font-family: 'Germania One', serif;
   line-height: 1.1;
   color: var(--bone);
 }
@@ -178,7 +178,7 @@ img {
 }
 
 .wordmark {
-  font-family: 'Grenze Gotisch', serif;
+  font-family: 'Germania One', serif;
   font-size: 1.85rem;
   font-weight: 900;
   color: var(--bone);
@@ -487,7 +487,7 @@ img {
 }
 
 .hero-heading {
-  font-family: 'Grenze Gotisch', serif;
+  font-family: 'Germania One', serif;
   font-size: clamp(2.2rem, 4vw, 3.2rem);
   font-weight: 900;
   color: var(--bone);
@@ -572,7 +572,7 @@ img {
    SECTION HEADINGS
    ===================== */
 .section-heading {
-  font-family: 'Grenze Gotisch', serif;
+  font-family: 'Germania One', serif;
   font-size: clamp(1.85rem, 3vw, 2.6rem);
   font-weight: 900;
   color: var(--bone);
