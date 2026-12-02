@@ -1,0 +1,47 @@
+[
+  {
+    "id": "p1",
+    "title": "[TBC: permission]",
+    "creator": "[TBC: permission]",
+    "type": "short",
+    "desc": "[TBC: e.g. \"60-sec gameplay clip → TikTok\"]",
+    "thumb": null,
+    "link": null
+  },
+  {
+    "id": "p2",
+    "title": "[TBC: permission]",
+    "creator": "[TBC: permission]",
+    "type": "short",
+    "desc": "[TBC]",
+    "thumb": null,
+    "link": null
+  },
+  {
+    "id": "p3",
+    "title": "[TBC: permission]",
+    "creator": "[TBC: permission]",
+    "type": "short",
+    "desc": "[TBC]",
+    "thumb": null,
+    "link": null
+  },
+  {
+    "id": "p4",
+    "title": "[TBC: permission]",
+    "creator": "[TBC: permission]",
+    "type": "long",
+    "desc": "[TBC: e.g. \"2-hr Twitch VOD → 10-min YouTube video\"]",
+    "thumb": null,
+    "link": null
+  },
+  {
+    "id": "p5",
+    "title": "[TBC: permission]",
+    "creator": "[TBC: permission]",
+    "type": "long",
+    "desc": "[TBC]",
+    "thumb": null,
+    "link": null
+  }
+]
