@@ -1091,6 +1091,10 @@ img {
   margin-top: 0.5rem;
 }
 
+.reply-label {
+  color: var(--ash);
+}
+
 .contact-links {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
