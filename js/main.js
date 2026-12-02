@@ -533,6 +533,8 @@ function initMobileNav() {
    ===================================================== */
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initLondonClock();
+
   const [projectsRes, clientsRes, saleRes] = await Promise.allSettled([
     fetch('data/projects.json').then(r => r.json()),
     fetch('data/clients.json').then(r => r.json()),
@@ -551,5 +553,4 @@ document.addEventListener('DOMContentLoaded', async () => {
   initPlayhead();
   initScrollFade();
   initMobileNav();
-  initLondonClock();
 });

@@ -1077,12 +1077,13 @@ img {
   margin-top: 0.5rem;
 }
 
-.reply-label {
+.reply-note .reply-label,
+.local-time .reply-label {
   color: var(--ash);
 }
 
 .local-time {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', monospace !important;
   font-size: 0.78rem;
   color: var(--pink);
   margin-top: 0.25rem;
