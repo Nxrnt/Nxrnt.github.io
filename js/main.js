@@ -699,7 +699,12 @@ function initShowreelMute(video) {
   render();
   btn.hidden = false;
 
-  btn.addEventListener('click', () => {
+  /* Click anywhere on the video (the button included, via bubbling) toggles
+     sound. Skipped when native controls are showing (reduced motion), so
+     using those doesn't also flip mute — the button still works there. */
+  const frame = btn.closest('.showreel-placeholder');
+  (frame || btn).addEventListener('click', e => {
+    if (video.controls && e.target !== btn && !btn.contains(e.target)) return;
     video.muted = !video.muted;
     if (!video.muted && video.paused && video.autoplay) video.play().catch(() => {});
   });

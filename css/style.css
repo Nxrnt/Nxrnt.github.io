@@ -487,6 +487,11 @@ img {
   z-index: 2; /* above the video */
 }
 
+/* Whole frame toggles sound (see initShowreelMute) */
+.showreel-placeholder:has(.showreel-mute:not([hidden])) {
+  cursor: pointer;
+}
+
 /* Mute / unmute toggle, sits above the scanlines */
 .showreel-mute {
   position: absolute;
