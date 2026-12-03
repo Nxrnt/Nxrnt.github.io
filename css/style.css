@@ -224,6 +224,27 @@ img {
   color: var(--bone);
 }
 
+/* Right side of header: nav links | social icons */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.header-socials {
+  order: 1; /* after the nav links on desktop */
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--grey-600);
+}
+
+.header-socials .social-icon {
+  width: 34px;
+  height: 34px;
+}
+
 /* Mobile nav toggle */
 .nav-toggle {
   display: none;
@@ -734,6 +755,7 @@ img {
   transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
+.work-card.is-selected,
 .work-card:hover {
   transform: translateY(-3px);
   border-color: var(--gold);
@@ -862,6 +884,8 @@ img {
 }
 
 .carousel-track {
+  /* no double-tap zoom, so double-tap can open a card */
+  touch-action: manipulation;
   display: flex;
   gap: 1.25rem;
   width: max-content;
@@ -882,7 +906,8 @@ img {
   transition: transform 0.2s;
 }
 
-.client-card:hover {
+.client-card:hover,
+.client-card.is-selected {
   transform: translateY(-4px);
 }
 
@@ -906,6 +931,7 @@ img {
   flex-shrink: 0;
 }
 
+.client-card.is-selected .client-pfp,
 .client-card:hover .client-pfp {
   border-color: var(--gold);
   box-shadow: 0 0 14px rgba(240, 160, 48, 0.25);
@@ -946,6 +972,25 @@ img {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.62rem;
   color: var(--ash);
+}
+
+/* Touch screens: hover "sticks" after a tap, so only the tapped
+   (selected) card gets highlighted */
+@media (hover: none) {
+  .work-card:hover:not(.is-selected) {
+    transform: none;
+    border-color: var(--grey-600);
+    box-shadow: none;
+  }
+
+  .client-card:hover:not(.is-selected) {
+    transform: none;
+  }
+
+  .client-card:hover:not(.is-selected) .client-pfp {
+    border-color: var(--grey-600);
+    box-shadow: none;
+  }
 }
 
 /* =====================
@@ -1436,7 +1481,7 @@ a.testimonial-name:hover {
   gap: 0.15rem;
 }
 
-.footer-icon {
+.social-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1447,12 +1492,12 @@ a.testimonial-name:hover {
   transition: color 0.15s, background 0.15s;
 }
 
-.footer-icon:hover {
+.social-icon:hover {
   color: var(--gold);
   background: rgba(240, 160, 48, 0.08);
 }
 
-.footer-icon svg {
+.social-icon svg {
   width: 18px;
   height: 18px;
   fill: currentColor;
@@ -1540,6 +1585,23 @@ a.testimonial-name:hover {
   .page-section {
     padding-top: 1.25rem;
     padding-bottom: 1.25rem;
+  }
+
+  /* Icons stay visible, sitting left of the menu button */
+  .header-right {
+    gap: 0.35rem;
+  }
+
+  .header-socials {
+    order: -1;
+    padding-left: 0;
+    border-left: 0;
+    gap: 0;
+  }
+
+  .header-socials .social-icon {
+    width: 36px;
+    height: 44px;
   }
 
   .nav-toggle {
@@ -1647,8 +1709,24 @@ a.testimonial-name:hover {
     gap: 0.5rem;
   }
 
-  .footer-icon {
+  .footer-socials .social-icon {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* Very narrow phones: shrink the wordmark so icons + menu still fit */
+@media (max-width: 380px) {
+  .wordmark {
+    font-size: 1.5rem;
+  }
+
+  .header-socials .social-icon {
+    width: 32px;
+  }
+
+  .header-socials .social-icon svg {
+    width: 16px;
+    height: 16px;
   }
 }

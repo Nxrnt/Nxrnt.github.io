@@ -177,9 +177,66 @@ function startCarousel(track, origCount, speed = 55) {
   }
 
   requestAnimationFrame(() => { measure(); requestAnimationFrame(tick); });
-  track.addEventListener('mouseenter', () => { paused = true;  last = null; });
-  track.addEventListener('mouseleave', () => { paused = false; });
   window.addEventListener('resize', measure, { passive: true });
+
+  /* Mouse: hover pauses, as before. pointerType check stops touch
+     screens' emulated hover from pausing the track on every tap. */
+  let hoverPaused = false;
+  let tapPaused   = false;
+  const sync = () => { paused = hoverPaused || tapPaused; };
+  track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hoverPaused = true;  sync(); } });
+  track.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hoverPaused = false; sync(); } });
+
+  /* Touch / pen:
+     - tap a card          → pause (card is highlighted)
+     - tap the same card   → unpause
+     - tap a different one → stay paused, highlight moves
+     - double-tap a card   → open its link                         */
+  const DOUBLE_TAP_MS = 350;
+  let lastPointer = 'mouse';
+  let selected    = null;
+  let lastTap     = { card: null, time: 0, before: null };
+
+  const select = card => {
+    if (selected) selected.classList.remove('is-selected');
+    selected = card;
+    if (card) card.classList.add('is-selected');
+  };
+
+  track.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; });
+
+  track.addEventListener('click', e => {
+    if (lastPointer === 'mouse') return; /* mouse clicks open links normally */
+    const card = e.target.closest('.work-card, .client-card');
+    if (!card) return;
+    e.preventDefault();
+
+    const now = Date.now();
+    if (lastTap.card === card && now - lastTap.time < DOUBLE_TAP_MS) {
+      /* Double-tap: undo the first tap's pause/unpause, then open */
+      tapPaused = lastTap.before.paused;
+      select(lastTap.before.selected);
+      sync();
+      lastTap = { card: null, time: 0, before: null };
+      if (card.href) window.open(card.href, '_blank', 'noopener');
+      return;
+    }
+
+    lastTap = { card, time: now, before: { paused: tapPaused, selected } };
+    if (tapPaused && selected === card) {
+      tapPaused = false;
+      select(null);
+    } else {
+      tapPaused = true;
+      select(card);
+    }
+    sync();
+  });
+
+  /* Tap anywhere outside the carousel to let it run again */
+  document.addEventListener('click', e => {
+    if (tapPaused && !track.contains(e.target)) { tapPaused = false; select(null); sync(); }
+  });
 }
 
 function populateCarousel(clients) {
@@ -415,9 +472,10 @@ function makeLink(type, value, className) {
 
 function renderContacts(contacts) {
   const cards  = document.getElementById('contact-links');
-  const footer = document.getElementById('footer-socials');
+  const icons  = ['header-socials', 'footer-socials']
+    .map(id => document.getElementById(id)).filter(Boolean);
   if (cards)  cards.innerHTML  = '';
-  if (footer) footer.innerHTML = '';
+  icons.forEach(nav => { nav.innerHTML = ''; });
 
   contacts.forEach(({ type: key, value, card }) => {
     const type = CONTACT_TYPES[key];
@@ -436,8 +494,9 @@ function renderContacts(contacts) {
       cards.appendChild(a);
     }
 
-    if (footer) {
-      const a = makeLink(type, value, 'footer-icon');
+    /* Icon links: header (always on screen) + footer */
+    icons.forEach(nav => {
+      const a = makeLink(type, value, 'social-icon');
       a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
       const svg = document.createElementNS(SVG_NS, 'svg');
       svg.setAttribute('viewBox', '0 0 24 24');
@@ -446,8 +505,8 @@ function renderContacts(contacts) {
       path.setAttribute('d', type.icon);
       svg.appendChild(path);
       a.appendChild(svg);
-      footer.appendChild(a);
-    }
+      nav.appendChild(a);
+    });
   });
 }
 
@@ -709,6 +768,25 @@ function initShowreelMute(video) {
     if (!video.muted && video.paused && video.autoplay) video.play().catch(() => {});
   });
   video.addEventListener('volumechange', render); /* stays right if native controls are used */
+
+  /* Re-mute after each full play-through. A looping video never fires
+     "ended", so the loop is handled here instead (the HTML loop attribute
+     stays as a fallback in case this script doesn't run). */
+  video.loop = false;
+  video.addEventListener('ended', () => {
+    video.muted = true;
+    if (video.autoplay) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  });
+
+  /* Mute as soon as the video scrolls out of view */
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      entries.forEach(e => { if (!e.isIntersecting && !video.muted) video.muted = true; });
+    }).observe(frame || video);
+  }
 }
 
 /* Keep the blurred backdrop in step with the main video, and respect
