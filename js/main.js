@@ -320,6 +320,7 @@ async function initClients(clientConfig) {
      - thumb null  → YouTube's thumbnail (no API key needed)
      - title null  → the video's YouTube title
      - creator null → the uploading channel's name
+     - views null   → live view count (this one needs the API key)
    (via oEmbed, so no API key needed — works locally too)
    Anything filled in by hand always wins. For direct files (.mp4 etc.)
    with thumb null, the video's first frame is used as the thumbnail. */
@@ -358,6 +359,42 @@ async function fetchVideoDetails(ids) {
   return out;
 }
 
+/* View counts need the Data API (oEmbed doesn't include them).
+   Up to 50 videos per request, 1 quota unit each. No key → no counts. */
+async function fetchVideoViews(ids) {
+  const apiKey = getApiKey();
+  const out    = {};
+  if (!apiKey || !ids.length) return out;
+
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    try {
+      const res = await fetch(
+        'https://www.googleapis.com/youtube/v3/videos?part=statistics' +
+        `&id=${batch.map(encodeURIComponent).join(',')}&key=${apiKey}`);
+      if (!res.ok) throw new Error(`API ${res.status}`);
+      const data = await res.json();
+      (data.items ?? []).forEach(v => {
+        const n = Number(v.statistics?.viewCount);
+        if (Number.isFinite(n)) out[v.id] = formatViews(n);
+      });
+    } catch (err) {
+      console.error('View count fetch failed:', err);
+    }
+  }
+  return out;
+}
+
+/* 950 → "950 views", 1234 → "1.2K views", 12345 → "12K views", 1234567 → "1.2M views" */
+function formatViews(n) {
+  const short = (value, unit) =>
+    (value < 10 ? (Math.floor(value * 10) / 10).toString() : Math.floor(value).toString()) + unit;
+  if (n >= 1e9) return short(n / 1e9, 'B') + ' views';
+  if (n >= 1e6) return short(n / 1e6, 'M') + ' views';
+  if (n >= 1e3) return short(n / 1e3, 'K') + ' views';
+  return `${n} ${n === 1 ? 'view' : 'views'}`;
+}
+
 /* Resolves true if the image loads and isn't YouTube's 120×90 "missing" placeholder */
 function imageExists(src) {
   return new Promise(resolve => {
@@ -380,7 +417,7 @@ async function youTubeThumb(id, vertical) {
 async function enrichProjects(projects) {
   const all = [...(projects.short ?? []), ...(projects.long ?? [])];
   const ids = [...new Set(all.map(p => parseYouTubeVideoId(p?.link)).filter(Boolean))];
-  const details = await fetchVideoDetails(ids);
+  const [details, views] = await Promise.all([fetchVideoDetails(ids), fetchVideoViews(ids)]);
 
   const enrich = async (p, vertical) => {
     if (!p) return p;
@@ -390,6 +427,7 @@ async function enrichProjects(projects) {
       ...p,
       title:      p.title   || meta?.title   || (id ? 'YouTube video' : 'Untitled'),
       creator:    p.creator || meta?.channel || '',
+      views:      p.views   || (id ? views[id] : null) || null,
       thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
       videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
     };
@@ -563,7 +601,11 @@ const CONTACT_TYPES = {
   },
   discord: {
     label: 'DISCORD', name: 'Discord', external: true,
-    href: v => `https://discord.com/users/${v}`, handle: v => '@' + v,
+    /* No "add friend" link exists, so clicking copies the username.
+       With a numeric "id" in site.json it also opens the profile. */
+    copy: true,
+    href: (v, c) => c?.id ? `https://discord.com/users/${c.id}` : null,
+    handle: v => '@' + v,
     icon: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z',
   },
   youtube: {
@@ -573,14 +615,61 @@ const CONTACT_TYPES = {
   },
 };
 
-function makeLink(type, value, className) {
-  const a = el('a', className);
-  a.href = type.href(value);
-  if (type.external) {
-    a.target = '_blank';
-    a.rel    = 'noopener noreferrer';
+function makeLink(type, value, className, contact) {
+  const href = type.href(value, contact);
+  const a    = href ? el('a', className) : el('button', className);
+  if (href) {
+    a.href = href;
+    if (type.external) {
+      a.target = '_blank';
+      a.rel    = 'noopener noreferrer';
+    }
+  } else {
+    a.type = 'button';
+  }
+  if (type.copy) {
+    a.addEventListener('click', () => {
+      copyText(value).then(ok => showToast(ok
+        ? `Copied ${value}. Add me on ${type.name}!`
+        : `My ${type.name}: ${value}`));
+    });
   }
   return a;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    /* Older browsers / non-secure contexts */
+    try {
+      const ta = el('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch { return false; }
+  }
+}
+
+function showToast(message) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = el('div', 'toast');
+    toast.id = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
 }
 
 function renderContacts(contacts) {
@@ -590,19 +679,24 @@ function renderContacts(contacts) {
   if (cards)  cards.innerHTML  = '';
   icons.forEach(nav => { nav.innerHTML = ''; });
 
-  contacts.forEach(({ type: key, value, card, header }) => {
+  contacts.forEach(contact => {
+    const { type: key, value, card, header } = contact;
     const type = CONTACT_TYPES[key];
     if (!type || !value) return;
     const handle = type.handle(value);
-    const newTab = type.external ? ' (opens in new tab)' : '';
+    const opens  = type.href(value, contact);
+    const newTab = type.copy
+      ? (opens ? ' (copies username, opens profile)' : ' (copies username)')
+      : (type.external ? ' (opens in new tab)' : '');
 
     if (cards && card) {
-      const a   = makeLink(type, value, 'panel contact-card');
+      const a   = makeLink(type, value, 'panel contact-card', contact);
       a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
       const bar = el('div', 'panel-bar');
       bar.appendChild(el('span', 'panel-label', type.label));
       const body = el('div', 'panel-body contact-body');
       body.appendChild(el('span', 'contact-handle', handle));
+      if (type.copy) body.appendChild(el('span', 'contact-hint', 'Click to copy username'));
       a.append(bar, body);
       cards.appendChild(a);
     }
@@ -611,7 +705,7 @@ function renderContacts(contacts) {
        "header": true in data/site.json */
     icons.forEach(nav => {
       if (nav.id === 'header-socials' && !header) return;
-      const a = makeLink(type, value, 'social-icon');
+      const a = makeLink(type, value, 'social-icon', contact);
       a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
       const svg = document.createElementNS(SVG_NS, 'svg');
       svg.setAttribute('viewBox', '0 0 24 24');

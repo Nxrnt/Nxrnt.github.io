@@ -1842,6 +1842,63 @@ html:has(.player[open]) {
   }
 }
 
+/* Copy-to-clipboard contacts (Discord) render as buttons */
+button.contact-card,
+button.social-icon {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+
+button.contact-card {
+  width: 100%;
+}
+
+button.social-icon {
+  background: none;
+  border: 0;
+}
+
+.contact-hint {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  color: var(--ash);
+}
+
+/* Toast: "Copied Nxrnt…" */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 1002;
+  transform: translate(-50%, 1rem);
+  max-width: calc(100vw - 2rem);
+  padding: 0.65rem 1rem;
+  background: var(--grey-800);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--bone);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+}
+
 /* =====================
    FOOTER
    ===================== */
