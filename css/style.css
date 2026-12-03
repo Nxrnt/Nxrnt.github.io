@@ -810,16 +810,6 @@ img {
   pointer-events: none; /* clicks fall through to the card → player */
 }
 
-.work-card--short .card-title,
-.work-card--square .card-title {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
 .work-card--long {
   width: 300px;
 }
@@ -946,6 +936,14 @@ img {
   width: max-content;
   will-change: transform;
   /* movement handled by rAF in main.js — no CSS animation */
+}
+
+/* Work row with too few cards to scroll: centred, no loop */
+.carousel-track.is-static {
+  width: auto;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 0 1.5rem;
 }
 
 .client-card {

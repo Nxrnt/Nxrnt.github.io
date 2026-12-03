@@ -415,10 +415,15 @@ async function youTubeThumb(id, vertical) {
   return (await imageExists(oar)) ? oar : hq;
 }
 
-/* Strip "[UNLISTED]" (any case) from titles, plus the extra spaces it leaves */
+/* Strip internal labels — "[UNLISTED]" and "(FOR PORTFOLIO)", any case —
+   from titles, plus the extra spaces they leave */
 function cleanTitle(title) {
   if (!title) return title;
-  return title.replace(/\s*\[unlisted\]\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
+  return title
+    .replace(/\s*\[unlisted\]\s*/gi, ' ')
+    .replace(/\s*\(for portfolio\)\s*/gi, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 async function enrichProjects(projects) {
@@ -432,7 +437,8 @@ async function enrichProjects(projects) {
     const meta = id ? details[id] : null;
     const rawTitle = p.title || meta?.title;
     /* "[UNLISTED]" in the title: strip it, and hide the view count */
-    const unlisted = /\[unlisted\]/i.test(rawTitle || '');
+    /* checks YouTube's title too, so a hand-written title still hides views */
+    const unlisted = /\[unlisted\]/i.test(`${p.title || ''} ${meta?.title || ''}`);
     return {
       ...p,
       title:      cleanTitle(rawTitle) || (id ? 'YouTube video' : 'Untitled'),
@@ -555,6 +561,13 @@ function populateWorkCarousel(projects, trackId, type, speed = 55) {
   requestAnimationFrame(() => {
     const oneSetW = track.scrollWidth;
     const wrapW   = track.parentElement?.offsetWidth || 900;
+
+    /* Too few cards to fill the row: show them once, still, rather than
+       looping copies (which put the same card on screen twice) */
+    if (oneSetW <= wrapW) {
+      track.classList.add('is-static');
+      return;
+    }
     const reps    = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
 
     for (let i = 1; i < reps; i++) {
