@@ -5,25 +5,34 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description"
-		content="EditorNixie: gaming, VTuber and meme video edits for creators. Short form and long form editing.">
+		content="Fast cuts for gaming and VTuber creators. Short and long form. UK-based, works worldwide.">
 	<meta name="theme-color" content="#0A0A0B">
+	<link rel="canonical" href="https://nxrnt.com/">
+	<link rel="icon" type="image/png" href="images/website-icon.png">
+	<link rel="apple-touch-icon" href="images/website-icon.png">
 
 	<!-- Open Graph -->
-	<meta property="og:title" content="EditorNixie | Gaming & VTuber Video Editor">
+	<meta property="og:title" content="EditorNixie | Video Editor">
 	<meta property="og:description"
-		content="Fast cuts for gaming and VTuber creators. Shorts from $20. UK-based, works worldwide.">
+		content="Fast cuts for gaming and VTuber creators. Short and long form. UK-based, works worldwide.">
 	<meta property="og:type" content="website">
-	<meta property="og:url" content="https://nxrnt.com">
+	<meta property="og:url" content="https://nxrnt.com/">
 	<meta property="og:site_name" content="EditorNixie">
-	<meta property="og:image" content="https://nxrnt.com/images/Avatar.png">
+	<meta property="og:image" content="https://nxrnt.com/images/og-image.jpg">
+	<meta property="og:image:type" content="image/jpeg">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="EditorNixie, video editor. Shorts and long form.">
+	<meta property="og:locale" content="en_GB">
 
 	<!-- Twitter / X card -->
-	<meta name="twitter:card" content="summary">
+	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:site" content="@EditorNixie">
-	<meta name="twitter:title" content="EditorNixie | Gaming & VTuber Video Editor">
+	<meta name="twitter:title" content="EditorNixie | Video Editor">
 	<meta name="twitter:description"
-		content="Fast cuts for gaming and VTuber creators. Shorts from $20. UK-based, works worldwide.">
-	<meta name="twitter:image" content="https://nxrnt.com/images/Avatar.png">
+		content="Fast cuts for gaming and VTuber creators. Short and long form. UK-based, works worldwide.">
+	<meta name="twitter:image" content="https://nxrnt.com/images/og-image.jpg">
+	<meta name="twitter:image:alt" content="EditorNixie, video editor. Shorts and long form.">
 
 	<title>EditorNixie | Video Editor</title>
 
@@ -34,7 +43,11 @@
 		href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
 		rel="stylesheet">
 
-	<link rel="stylesheet" href="css/style.css">
+	<link rel="stylesheet" href="css/style.css?v=dev">
+
+	<!-- Analytics: Umami Cloud (cookieless). Only counts on nxrnt.com, not local testing.
+	     Website ID from cloud.umami.is → Settings → Websites. -->
+	<script defer src="https://cloud.umami.is/script.js" data-website-id="0b58b752-2211-4ba2-83bc-2b2a93389165" data-domains="nxrnt.com"></script>
 </head>
 
 <body>
@@ -60,20 +73,25 @@
 		<div id="sale-banner" class="sale-banner" role="status" aria-live="polite"></div>
 
 		<!-- ===================== HEADER ===================== -->
-		<header class="site-header">
+		<header class="site-header" data-section="header">
 			<div class="header-inner">
 				<a href="#top" class="wordmark" aria-label="EditorNixie, back to top">Editor<span
 						class="wordmark-accent">Nixie</span></a>
-				<nav aria-label="Site navigation">
-					<button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle menu">
-						<span class="hamburger" aria-hidden="true"></span>
-					</button>
-					<ul class="nav-list" id="nav-menu" role="list">
-						<li><a href="#work">Work</a></li>
-						<li><a href="#about">About</a></li>
-						<li><a href="#contact">Contact</a></li>
-					</ul>
-				</nav>
+				<div class="header-right">
+					<!-- Rendered by js/main.js from data/site.json -->
+					<nav class="header-socials" id="header-socials" aria-label="Header social links"></nav>
+					<nav aria-label="Site navigation">
+						<button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle menu">
+							<span class="hamburger" aria-hidden="true"></span>
+						</button>
+						<ul class="nav-list" id="nav-menu" role="list">
+							<li><a href="#work" data-umami-event="Nav click" data-umami-event-section="work">Work</a></li>
+							<li><a href="#about" data-umami-event="Nav click" data-umami-event-section="about">About</a></li>
+							<li><a href="#details" data-umami-event="Nav click" data-umami-event-section="details">Details</a></li>
+							<li><a href="#contact" data-umami-event="Nav click" data-umami-event-section="contact">Contact</a></li>
+						</ul>
+					</nav>
+				</div>
 			</div>
 		</header>
 
@@ -82,21 +100,29 @@
 	<main id="top">
 
 		<!-- ===================== HERO ===================== -->
-		<section class="page-section hero-section" aria-label="Introduction">
+		<section class="page-section hero-section" aria-label="Introduction" data-section="intro">
 			<div class="hero-layout">
 
 				<!-- SHOWREEL PANEL -->
 				<div class="panel showreel-panel">
 					<div class="panel-bar">
 						<span class="panel-label">
-							<span class="rec-dot" aria-label="Recording indicator" role="img"></span>
-							SHOWREEL
+							<span class="rec-dot" aria-hidden="true"></span>
+							SHOWREEL / IN PRODUCTION
 						</span>
 						<span class="panel-tc">TC 00:00:00:00</span>
 					</div>
-					<div class="showreel-placeholder" aria-label="Showreel in production">
+					<div class="showreel-placeholder">
+						<video class="showreel-video" src="videos/showreel-placeholder.mp4" autoplay muted loop
+							playsinline preload="auto" aria-label="Showreel preview"></video>
 						<div class="showreel-scanlines" aria-hidden="true"></div>
-						<p class="showreel-status">SHOWREEL / IN PRODUCTION</p>
+						<!-- Pause (WCAG 2.2.2) + mute, bottom-right over the video -->
+						<div class="showreel-controls">
+							<button type="button" class="showreel-btn showreel-pause" aria-label="Pause showreel"
+								hidden></button>
+							<button type="button" class="showreel-btn showreel-mute" aria-label="Unmute showreel"
+								aria-pressed="false" hidden></button>
+						</div>
 					</div>
 				</div>
 				<!-- END SHOWREEL -->
@@ -112,7 +138,7 @@
 						<p class="hero-desc">I'm Nixie, a freelance editor for content creators. I turn your recordings
 							and streams into tight, fast-paced videos
 							with clean captions and jokes that land.</p>
-						<a href="#contact" class="btn btn-primary">Contact me →</a>
+						<a href="#contact" class="btn btn-primary" data-umami-event="Nav click" data-umami-event-section="contact" data-umami-event-from="hero button">Contact me →</a>
 						<p class="local-time"><span class="reply-label">My time:</span> <span id="london-clock"></span>
 							<span class="reply-label">(London, UK)</span>
 						</p>
@@ -123,7 +149,7 @@
 		</section>
 
 		<!-- ===================== WORK ===================== -->
-		<section class="page-section" id="work" aria-labelledby="work-heading">
+		<section class="page-section" id="work" data-section="work" aria-labelledby="work-heading">
 			<div class="panel work-panel">
 				<div class="panel-bar">
 					<span class="panel-label">01 / WORK</span>
@@ -133,14 +159,20 @@
 					<h2 class="section-heading" id="work-heading">Some of my work</h2>
 
 					<div class="work-carousel-section">
-						<p class="work-carousel-label">Short form</p>
+						<div class="carousel-header">
+							<p class="work-carousel-label">Short form</p>
+							<button type="button" class="carousel-pause" data-track="short-track" aria-label="Pause short form carousel" hidden></button>
+						</div>
 						<div class="carousel-wrap">
 							<div class="carousel-track" id="short-track"></div>
 						</div>
 					</div>
 
 					<div class="work-carousel-section">
-						<p class="work-carousel-label">Long form</p>
+						<div class="carousel-header">
+							<p class="work-carousel-label">Long form</p>
+							<button type="button" class="carousel-pause" data-track="long-track" aria-label="Pause long form carousel" hidden></button>
+						</div>
 						<div class="carousel-wrap">
 							<div class="carousel-track" id="long-track"></div>
 						</div>
@@ -155,7 +187,10 @@
 					<span class="panel-tc">TC 00:00:08:00</span>
 				</div>
 				<div class="panel-body clients-body">
-					<h3>Creators I've worked with</h3>
+					<div class="carousel-header carousel-header--clients">
+						<h3>Creators I've worked with</h3>
+						<button type="button" class="carousel-pause" data-track="clientTrack" aria-label="Pause clients carousel" hidden></button>
+					</div>
 					<div class="carousel-wrap">
 						<div class="carousel-track" id="clientTrack">
 							<!-- Rendered by js/main.js from the clients array -->
@@ -164,47 +199,20 @@
 				</div>
 			</div>
 
-			<!-- Rates + turnaround -->
-			<div class="panel">
+			<!-- Testimonials – rendered from data/testimonials.json, hidden while empty -->
+			<div class="panel" id="testimonials-panel" hidden>
 				<div class="panel-bar">
-					<span class="panel-label">RATES &amp; TURNAROUND</span>
+					<span class="panel-label">TESTIMONIALS</span>
 				</div>
 				<div class="panel-body">
-					<div class="rates-row">
-						<div class="rate-block">
-							<h3>Short form</h3>
-							<div class="rate-grid">
-								<div class="rate-item">
-									<span class="rate-label">Pricing</span>
-									<span class="rate-price">from $20 USD</span>
-								</div>
-								<div class="rate-item">
-									<span class="rate-label">Turnaround</span>
-									<span class="rate-price rate-block--turnaround">~2 days</span>
-								</div>
-							</div>
-						</div>
-						<div class="rate-block">
-							<h3>Long form</h3>
-							<div class="rate-grid">
-								<div class="rate-item">
-									<span class="rate-label">Pricing</span>
-									<span class="rate-price">from $100 USD</span>
-								</div>
-								<div class="rate-item">
-									<span class="rate-label">Turnaround</span>
-									<span class="rate-price rate-block--turnaround">~1 week</span>
-								</div>
-							</div>
-						</div>
-					</div>
+					<h3>What creators say</h3>
+					<div class="testimonials" id="testimonials"></div>
 				</div>
 			</div>
-
 		</section>
 
 		<!-- ===================== ABOUT ===================== -->
-		<section class="page-section" id="about" aria-labelledby="about-heading">
+		<section class="page-section" id="about" data-section="about" aria-labelledby="about-heading">
 
 			<!-- Who + niche -->
 			<div class="panel">
@@ -279,6 +287,23 @@
 				</div>
 
 			</div>
+		</section>
+
+		<!-- ===================== DETAILS ===================== -->
+		<section class="page-section" id="details" data-section="details" aria-labelledby="details-heading">
+
+			<!-- Rates + turnaround -->
+			<div class="panel">
+				<div class="panel-bar">
+					<span class="panel-label">03 / DETAILS</span>
+					<span class="panel-tc">TC 00:02:10:00</span>
+				</div>
+				<div class="panel-body">
+					<h2 class="section-heading" id="details-heading">The details.</h2>
+					<!-- Rendered by js/main.js from data/site.json -->
+					<div class="rates-row" id="rates-row"></div>
+				</div>
+			</div>
 
 			<!-- Process -->
 			<div class="panel">
@@ -312,117 +337,131 @@
 						<li>
 							<span class="step-num" aria-hidden="true">04</span>
 							<div>
-								<strong>Revisions, then final payment.</strong>
-								<span>Unlimited fixes if it doesn't match the brief. Happy with it? PayPal in
-									USD.</span>
+								<strong>Revisions, then payment.</strong>
+								<span>Unlimited fixes if it doesn't match the brief. Once you're happy with it,
+									you pay by PayPal in USD.</span>
 							</div>
 						</li>
 					</ol>
-					<p class="process-note">Changes beyond the original brief are quoted separately. Long form: 50%
-						upfront to start, the rest on delivery.</p>
+					<p class="process-note">Short form: paid in full once you're happy with the edit. Long form: 50%
+						upfront to start, the rest once you're happy with the edit. Changes beyond the original brief
+						are quoted separately.</p>
 				</div>
 			</div>
 
+			<!-- TOS – rendered by js/main.js from data/site.json ("tos") -->
+			<div class="panel" id="tos" hidden>
+				<div class="panel-bar">
+					<span class="panel-label">TOS</span>
+				</div>
+				<div class="panel-body">
+					<h3>Terms of service</h3>
+					<div class="tos-grid" id="tos-list"></div>
+				</div>
+			</div>
 		</section>
 
 		<!-- ===================== CONTACT ===================== -->
-		<section class="page-section" id="contact" aria-labelledby="contact-heading">
+		<section class="page-section" id="contact" data-section="contact" aria-labelledby="contact-heading">
 
 			<div class="panel">
 				<div class="panel-bar">
-					<span class="panel-label">03 / CONTACT</span>
-					<span class="panel-tc">TC 00:02:45:00</span>
+					<span class="panel-label">04 / CONTACT</span>
+					<span class="panel-tc">TC 00:03:20:00</span>
 				</div>
 				<div class="panel-body">
 					<h2 class="section-heading" id="contact-heading">Send it over.</h2>
 					<p>Tell me what you make and what you need edited. I'll reply with a quote.</p>
-					<p class="reply-note"><span class="reply-label">Reply time:</span> within 24 hours on Discord/X
-						<span class="reply-label">·</span> within 2 days on email.
-					</p>
+
+					<!-- Rendered by js/main.js from data/site.json ("brief") -->
+					<div class="brief" id="brief" hidden>
+						<h3>What to send</h3>
+						<ul class="brief-list" id="brief-list" aria-label="What to include in your message"></ul>
+					</div>
 				</div>
 			</div>
 
-			<div class="contact-links">
+			<!-- Rendered by js/main.js from data/site.json -->
+			<div class="contact-links" id="contact-links"></div>
 
-				<a href="mailto:peter@nxrnt.com" class="panel contact-card" aria-label="Email EditorNixie">
-					<div class="panel-bar">
-						<span class="panel-label">EMAIL</span>
-					</div>
-					<div class="panel-body contact-body">
-						<span class="contact-handle">peter@nxrnt.com</span>
-					</div>
-				</a>
-
-				<a href="https://x.com/EditorNixie" target="_blank" rel="noopener noreferrer" class="panel contact-card"
-					aria-label="EditorNixie on X (opens in new tab)">
-					<div class="panel-bar">
-						<span class="panel-label">X / TWITTER</span>
-					</div>
-					<div class="panel-body contact-body">
-						<span class="contact-handle">@EditorNixie</span>
-					</div>
-				</a>
-
-				<a href="https://discord.com/users/Nxrnt" target="_blank" rel="noopener noreferrer"
-					class="panel contact-card" aria-label="Nxrnt on Discord (opens in new tab)">
-					<div class="panel-bar">
-						<span class="panel-label">DISCORD</span>
-					</div>
-					<div class="panel-body contact-body">
-						<span class="contact-handle">@Nxrnt</span>
-					</div>
-				</a>
-
+			<!-- FAQ – rendered by js/main.js from data/site.json ("faq") -->
+			<div class="panel" id="faq-panel" hidden>
+				<div class="panel-bar">
+					<span class="panel-label">FAQ</span>
+				</div>
+				<div class="panel-body">
+					<h3>Quick answers</h3>
+					<div class="faq-list" id="faq-list"></div>
+				</div>
 			</div>
 		</section>
 
 	</main>
 
 	<!-- ===================== FOOTER ===================== -->
-	<footer class="site-footer" aria-label="Site footer">
+	<footer class="site-footer" aria-label="Site footer" data-section="footer">
 		<div class="footer-inner">
-			<span class="footer-copy">© 2026 Nixie</span>
-			<nav class="footer-socials" aria-label="Social links">
-
-				<a href="mailto:peter@nxrnt.com" class="footer-icon" aria-label="Email">
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path
-							d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
-					</svg>
-				</a>
-
-				<a href="https://x.com/EditorNixie" target="_blank" rel="noopener noreferrer" class="footer-icon"
-					aria-label="X, @EditorNixie">
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path
-							d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.26 5.634 5.904-5.634zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-					</svg>
-				</a>
-
-				<a href="https://discord.com/users/Nxrnt" target="_blank" rel="noopener noreferrer" class="footer-icon"
-					aria-label="Discord, @Nxrnt">
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path
-							d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
-					</svg>
-				</a>
-
-				<a href="https://www.youtube.com/@NixieDev" target="_blank" rel="noopener noreferrer"
-					class="footer-icon" aria-label="YouTube, @NixieDev">
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<path
-							d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-					</svg>
-				</a>
-
-			</nav>
+			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie<span id="footer-terms" hidden> <span
+					class="footer-sep">·</span> <a href="#tos" class="footer-link" data-umami-event="Nav click"
+					data-umami-event-section="tos" data-umami-event-from="footer">Terms</a></span><span
+				id="footer-privacy" hidden> <span class="footer-sep">·</span> <a href="#privacy" class="footer-link"
+					data-umami-event="Nav click" data-umami-event-section="privacy"
+					data-umami-event-from="footer">Privacy</a></span></span>
+			<nav class="footer-socials" id="footer-socials" aria-label="Footer social links"></nav>
+			<p class="footer-note">This site uses cookieless analytics to count visits. Tool icons by <a
+					href="https://icons8.com" target="_blank" rel="noopener noreferrer"
+					class="footer-link">Icons8</a>.</p>
 		</div>
 	</footer>
 
+	<!-- Privacy notice pop-up (opened from the footer link; text in data/site.json "privacy") -->
+	<dialog class="info-dialog" id="privacy" aria-labelledby="privacy-title" data-section="privacy">
+		<div class="panel-bar">
+			<span class="panel-label">PRIVACY</span>
+			<div class="player-actions">
+				<span class="panel-tc" id="privacy-updated"></span>
+				<button type="button" class="player-close" data-close-dialog aria-label="Close privacy notice">×</button>
+			</div>
+		</div>
+		<div class="info-dialog-body">
+			<h2 class="section-heading" id="privacy-title">Privacy notice</h2>
+			<div class="privacy-grid" id="privacy-list"></div>
+		</div>
+	</dialog>
+
+	<!-- Video player (opened from work cards by js/main.js) -->
+	<dialog class="player" id="player" aria-labelledby="player-title">
+		<div class="player-bar panel-bar">
+			<span class="panel-label player-title" id="player-title"></span>
+			<div class="player-actions">
+				<a class="player-external" id="player-external" target="_blank" rel="noopener noreferrer"></a>
+				<button type="button" class="player-close" id="player-close" aria-label="Close video">×</button>
+			</div>
+		</div>
+		<div class="player-stage" id="player-stage">
+			<div class="player-frame" id="player-frame">
+				<div class="player-media" id="player-media"></div>
+				<!-- Catches clicks (play/pause) so YouTube's own UI never shows -->
+				<button type="button" class="player-overlay" id="player-overlay" aria-label="Play" tabindex="-1">
+					<span class="player-bigplay" aria-hidden="true"></span>
+				</button>
+			</div>
+			<div class="player-controls">
+				<button type="button" class="player-btn" id="player-play" aria-label="Play"></button>
+				<span class="player-tc"><span id="player-time">00:00:00:00</span><span class="player-dur"> / <span
+							id="player-duration">00:00:00:00</span></span></span>
+				<input type="range" class="player-scrub" id="player-scrub" min="0" max="1000" value="0" step="1"
+					aria-label="Seek">
+				<button type="button" class="player-btn" id="player-mute" aria-label="Mute"></button>
+				<button type="button" class="player-btn" id="player-fs" aria-label="Fullscreen"></button>
+			</div>
+		</div>
+	</dialog>
+
 	<!-- Default config – overwritten by config.js when present (locally) or injected by GitHub Actions on deploy -->
 	<script>window.YT_CONFIG = { apiKey: '' };</script>
-	<script src="config.js" onerror="void 0"></script>
-	<script src="js/main.js"></script>
+	<script src="config.js?v=dev" onerror="void 0"></script>
+	<script src="js/main.js?v=dev"></script>
 </body>
 
 </html>

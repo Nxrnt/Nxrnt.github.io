@@ -1,0 +1,140 @@
+{
+  "notice": {
+    "active": false,
+    "label": "WIP",
+    "text": "Work in progress: new edits added regularly."
+  },
+  "rates": [
+    {
+      "name": "Short form",
+      "price": "from $20 USD",
+      "turnaround": "~2 days"
+    },
+    {
+      "name": "Long form",
+      "price": "from $100 USD",
+      "turnaround": "~1 week"
+    }
+  ],
+  "contact": [
+    {
+      "type": "email",
+      "value": "peter@nxrnt.com",
+      "card": true,
+      "header": true,
+      "hint": "Click to email · replies within 2 days"
+    },
+    {
+      "type": "x",
+      "value": "EditorNixie",
+      "card": true,
+      "header": true,
+      "hint": "DMs open · replies within 24 hours"
+    },
+    {
+      "type": "discord",
+      "value": "Nxrnt",
+      "card": true,
+      "header": false,
+      "id": "511519454098620418",
+      "hint": "Click to copy · replies within 24 hours"
+    },
+    {
+      "type": "youtube",
+      "value": "NixieDev",
+      "card": false,
+      "header": false
+    }
+  ],
+  "brief": [
+    {
+      "label": "Your channel link",
+      "detail": "So I can see your content and audience."
+    },
+    {
+      "label": "How long the footage is",
+      "detail": "Total runtime, and roughly how long you want the final video."
+    },
+    {
+      "label": "Your deadline",
+      "detail": "When you need it back."
+    },
+    {
+      "label": "A video whose style you like",
+      "detail": "Yours or anyone else's. The fastest way to show what you want."
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do I send footage?",
+      "a": "Streaming on Twitch? Add me as an editor on your channel and send the VOD or clip link. Not comfortable adding an editor? Download the VOD and send it as a file instead. Recorded footage? Any share link works: Google Drive, Dropbox, WeTransfer, or anything else I can download from. Add timestamps or markers if you've already picked the moments you want."
+    },
+    {
+      "q": "Will my VOD expire?",
+      "a": "Twitch deletes VODs after a set time. Send the link soon after streaming, or highlight the VOD so Twitch keeps it."
+    },
+    {
+      "q": "Do you make thumbnails?",
+      "a": "Thumbnails aren't my speciality, so I don't offer them."
+    },
+    {
+      "q": "What do I get back?",
+      "a": "An upload-ready MP4 at 1080p. Shorts come in vertical 1080×1920."
+    },
+    {
+      "q": "Do you work with clients outside the UK?",
+      "a": "Yes. I'm based in the UK and work with creators worldwide. Payment is via PayPal in USD, and my local time is shown at the top of the page."
+    }
+  ],
+  "tos": [
+    {
+      "heading": "Pricing & payment",
+      "items": [
+        "All pricing in $USD",
+        "Payment via PayPal only"
+      ]
+    },
+    {
+      "heading": "Credits & portfolio",
+      "items": [
+        "Credit me as Twitter @EditorNixie in all posts featuring my work",
+        "I retain the right to use completed work for portfolio purposes once uploaded"
+      ]
+    },
+    {
+      "heading": "General terms",
+      "items": [
+        "I reserve the right to refuse any commission"
+      ]
+    }
+  ],
+  "privacy": {
+    "updated": "3 December 2026",
+    "sections": [
+      {
+        "heading": "Who I am",
+        "text": "This site belongs to Nixie (EditorNixie), a freelance video editor based in the UK. For anything privacy-related, email peter@nxrnt.com."
+      },
+      {
+        "heading": "Visit stats",
+        "text": "I use Umami Cloud to count visits. It doesn't use cookies and doesn't store personal data. It records things like which pages, sections and links get clicked, your country, and your device and browser type. Your IP address may be used briefly to work out your country, but it isn't stored."
+      },
+      {
+        "heading": "Messages you send me",
+        "text": "If you contact me by email, X or Discord, I use what you send only to reply and to work on your project. I keep it as long as the project needs, plus any records I have to keep for tax. Payments go through PayPal, under PayPal's own privacy policy."
+      },
+      {
+        "heading": "Other services this site uses",
+        "text": "Video thumbnails, titles and view counts load from YouTube (Google), and videos play through YouTube when you click one. Fonts load from Google Fonts. The site is hosted on GitHub Pages and delivered through Cloudflare. These services receive your IP address when your browser loads from them, under their own privacy policies."
+      },
+      {
+        "heading": "Cookies and storage",
+        "text": "This site doesn't set cookies. If you close the sale banner, your browser remembers that only until you close the tab."
+      },
+      {
+        "heading": "Your rights",
+        "text": "You can ask me what I hold about you, or ask me to correct or delete it, by emailing peter@nxrnt.com. If you're unhappy with how I've handled your data, you can complain to the ICO (ico.org.uk) or your local data protection authority."
+      }
+    ]
+  }
+}

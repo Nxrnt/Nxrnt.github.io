@@ -1,14 +1,28 @@
 name: Deploy to GitHub Pages
 
+# Uses the official Pages deploy. Repo Settings → Pages → Source must be
+# "GitHub Actions". Custom domain (nxrnt.com) is set in that same settings
+# page, so no CNAME file is needed.
+#
+# Build and deploy are separate jobs (as in GitHub's own Pages template) so
+# the artifact is fully finalised before the deploy job looks for it.
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -17,9 +31,24 @@ jobs:
       - name: Inject API key
         run: echo "window.YT_CONFIG={apiKey:'${{ secrets.YT_API_KEY }}'};" > config.js
 
-      - name: Deploy
-        uses: JamesIves/github-pages-deploy-action@v4
+      - name: Cache-bust CSS/JS with commit hash
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
         with:
-          folder: .
-          branch: gh-pages
-          clean: true
+          path: '.'
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
