@@ -865,6 +865,36 @@ function renderTos(groups) {
   panel.hidden = !list.children.length;
 }
 
+function renderPrivacy(privacy) {
+  const panel = document.getElementById('privacy');
+  const list  = document.getElementById('privacy-list');
+  if (!panel || !list || !privacy?.sections?.length) return;
+  list.innerHTML = '';
+  privacy.sections.forEach(({ heading, text }) => {
+    if (!heading || !text) return;
+    const block = el('div', 'privacy-block');
+    block.append(el('h4', 'tos-heading', heading), el('p', null, text));
+    list.appendChild(block);
+  });
+  const updated = document.getElementById('privacy-updated');
+  if (updated && privacy.updated) updated.textContent = `UPDATED ${privacy.updated.toUpperCase()}`;
+}
+
+/* Privacy pop-up: footer link (#privacy) opens it; ×, Esc or a click
+   outside closes it. Visiting nxrnt.com/#privacy opens it directly. */
+function initPrivacyDialog() {
+  const dialog = document.getElementById('privacy');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+
+  const open = () => { if (!dialog.open) dialog.showModal(); };
+  document.querySelectorAll('a[href="#privacy"]').forEach(a =>
+    a.addEventListener('click', e => { e.preventDefault(); open(); }));
+  dialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+
+  if (location.hash === '#privacy') open();
+}
+
 function renderFaq(faq) {
   const panel = document.getElementById('faq-panel');
   const list  = document.getElementById('faq-list');
@@ -1565,6 +1595,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   initNotice(site.notice);
   renderBrief(site.brief ?? []);
   renderTos(site.tos ?? []);
+  renderPrivacy(site.privacy);
+  initPrivacyDialog();
   renderFaq(site.faq ?? []);
   renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
 

@@ -107,5 +107,34 @@
         "I reserve the right to refuse any commission"
       ]
     }
-  ]
+  ],
+  "privacy": {
+    "updated": "3 December 2026",
+    "sections": [
+      {
+        "heading": "Who I am",
+        "text": "This site belongs to Nixie (EditorNixie), a freelance video editor based in the UK. For anything privacy-related, email peter@nxrnt.com."
+      },
+      {
+        "heading": "Visit stats",
+        "text": "I use Umami Cloud to count visits. It doesn't use cookies and doesn't store personal data. It records things like which pages, sections and links get clicked, your country, and your device and browser type. Your IP address may be used briefly to work out your country, but it isn't stored."
+      },
+      {
+        "heading": "Messages you send me",
+        "text": "If you contact me by email, X or Discord, I use what you send only to reply and to work on your project. I keep it as long as the project needs, plus any records I have to keep for tax. Payments go through PayPal, under PayPal's own privacy policy."
+      },
+      {
+        "heading": "Other services this site uses",
+        "text": "Video thumbnails, titles and view counts load from YouTube (Google), and videos play through YouTube when you click one. Fonts load from Google Fonts. The site is hosted on GitHub Pages and delivered through Cloudflare. These services receive your IP address when your browser loads from them, under their own privacy policies."
+      },
+      {
+        "heading": "Cookies and storage",
+        "text": "This site doesn't set cookies. Your browser remembers if you close the work-in-progress notice or sale banner, only until you close the tab."
+      },
+      {
+        "heading": "Your rights",
+        "text": "You can ask me what I hold about you, or ask me to correct or delete it, by emailing peter@nxrnt.com. If you're unhappy with how I've handled your data, you can complain to the ICO (ico.org.uk) or your local data protection authority."
+      }
+    ]
+  }
 }

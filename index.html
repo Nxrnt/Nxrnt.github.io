@@ -356,18 +356,6 @@
 					<div class="tos-grid" id="tos-list"></div>
 				</div>
 			</div>
-
-			<!-- FAQ – rendered by js/main.js from data/site.json ("faq") -->
-			<div class="panel" id="faq-panel" hidden>
-				<div class="panel-bar">
-					<span class="panel-label">FAQ</span>
-				</div>
-				<div class="panel-body">
-					<h3>Quick answers</h3>
-					<div class="faq-list" id="faq-list"></div>
-				</div>
-			</div>
-
 		</section>
 
 		<!-- ===================== CONTACT ===================== -->
@@ -392,6 +380,17 @@
 
 			<!-- Rendered by js/main.js from data/site.json -->
 			<div class="contact-links" id="contact-links"></div>
+
+			<!-- FAQ – rendered by js/main.js from data/site.json ("faq") -->
+			<div class="panel" id="faq-panel" hidden>
+				<div class="panel-bar">
+					<span class="panel-label">FAQ</span>
+				</div>
+				<div class="panel-body">
+					<h3>Quick answers</h3>
+					<div class="faq-list" id="faq-list"></div>
+				</div>
+			</div>
 		</section>
 
 	</main>
@@ -399,11 +398,26 @@
 	<!-- ===================== FOOTER ===================== -->
 	<footer class="site-footer" aria-label="Site footer" data-section="footer">
 		<div class="footer-inner">
-			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie <span class="footer-sep">·</span> <a href="#tos" class="footer-link" data-umami-event="Nav click" data-umami-event-section="tos" data-umami-event-from="footer">Terms</a></span>
+			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie <span class="footer-sep">·</span> <a href="#tos" class="footer-link" data-umami-event="Nav click" data-umami-event-section="tos" data-umami-event-from="footer">Terms</a> <span class="footer-sep">·</span> <a href="#privacy" class="footer-link" data-umami-event="Nav click" data-umami-event-section="privacy" data-umami-event-from="footer">Privacy</a></span>
 			<nav class="footer-socials" id="footer-socials" aria-label="Social links"></nav>
 			<p class="footer-note">This site uses cookieless analytics to count visits.</p>
 		</div>
 	</footer>
+
+	<!-- Privacy notice pop-up (opened from the footer link; text in data/site.json "privacy") -->
+	<dialog class="info-dialog" id="privacy" aria-labelledby="privacy-title" data-section="privacy">
+		<div class="panel-bar">
+			<span class="panel-label">PRIVACY</span>
+			<div class="player-actions">
+				<span class="panel-tc" id="privacy-updated"></span>
+				<button type="button" class="player-close" data-close-dialog aria-label="Close privacy notice">×</button>
+			</div>
+		</div>
+		<div class="info-dialog-body">
+			<h2 class="section-heading" id="privacy-title">Privacy notice</h2>
+			<div class="privacy-grid" id="privacy-list"></div>
+		</div>
+	</dialog>
 
 	<!-- Video player (opened from work cards by js/main.js) -->
 	<dialog class="player" id="player" aria-labelledby="player-title">

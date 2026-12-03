@@ -1428,6 +1428,69 @@ img {
   line-height: 1.45;
 }
 
+/* Privacy pop-up (and any other text pop-up) */
+.info-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(92vw, 900px);
+  max-width: none;
+  max-height: 88vh;
+  max-height: 88dvh;
+  display: none;
+  flex-direction: column;
+  background: var(--grey-900);
+  color: var(--bone);
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+}
+
+.info-dialog[open] {
+  display: flex;
+}
+
+.info-dialog::backdrop {
+  background: rgba(10, 10, 11, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+html:has(.info-dialog[open]) {
+  overflow: hidden;
+}
+
+.info-dialog-body {
+  padding: var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 680px) {
+  .info-dialog {
+    width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+}
+
+/* Privacy */
+.privacy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.privacy-block p {
+  color: var(--ash);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: none;
+}
+
 /* TOS */
 #tos {
   scroll-margin-top: var(--top-offset, 64px);
