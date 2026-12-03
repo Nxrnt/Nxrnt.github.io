@@ -2,7 +2,7 @@
   "notice": {
     "active": true,
     "label": "WIP",
-    "text": "Site still in production. Some sections are placeholders."
+    "text": "Work in progress: new edits added regularly."
   },
   "rates": [
     {
@@ -21,20 +21,23 @@
       "type": "email",
       "value": "peter@nxrnt.com",
       "card": true,
-      "header": true
+      "header": true,
+      "hint": "Click to email · replies within 2 days"
     },
     {
       "type": "x",
       "value": "EditorNixie",
       "card": true,
-      "header": true
+      "header": true,
+      "hint": "DMs open · replies within 24 hours"
     },
     {
       "type": "discord",
       "value": "Nxrnt",
       "card": true,
       "header": false,
-      "id": "511519454098620418"
+      "id": "511519454098620418",
+      "hint": "Click to copy · replies within 24 hours"
     },
     {
       "type": "youtube",
@@ -64,11 +67,15 @@
   "faq": [
     {
       "q": "How do I send footage?",
-      "a": "Any share link works: Google Drive, Dropbox, WeTransfer, or anything else I can download from. Add timestamps or markers if you've already picked the moments you want."
+      "a": "Streaming on Twitch? Add me as an editor on your channel and send the VOD or clip link. Not comfortable adding an editor? Download the VOD and send it as a file instead. Recorded footage? Any share link works: Google Drive, Dropbox, WeTransfer, or anything else I can download from. Add timestamps or markers if you've already picked the moments you want."
+    },
+    {
+      "q": "Will my VOD expire?",
+      "a": "Twitch deletes VODs after a set time. Send the link soon after streaming, or highlight the VOD so Twitch keeps it."
     },
     {
       "q": "Do you make thumbnails?",
-      "a": "Thumbnails aren't my speciality, so I don't sell them. If you're stuck and need one urgently, I'm happy to have a go for free."
+      "a": "Thumbnails aren't my speciality, so I don't offer them."
     },
     {
       "q": "What do I get back?",

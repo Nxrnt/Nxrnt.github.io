@@ -771,7 +771,9 @@ function renderContacts(contacts) {
       bar.appendChild(el('span', 'panel-label', type.label));
       const body = el('div', 'panel-body contact-body');
       body.appendChild(el('span', 'contact-handle', handle));
-      if (type.copy) body.appendChild(el('span', 'contact-hint', 'Click to copy username'));
+      /* Sub-line: "hint" from data/site.json, else the copy default */
+      const hint = contact.hint || (type.copy ? 'Click to copy username' : '');
+      if (hint) body.appendChild(el('span', 'contact-hint', hint));
       a.append(bar, body);
       cards.appendChild(a);
     }

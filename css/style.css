@@ -1328,14 +1328,6 @@ img {
 /* =====================
    CONTACT SECTION
    ===================== */
-.reply-note {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.78rem;
-  color: var(--pink);
-  margin-top: 0.5rem;
-}
-
-.reply-note .reply-label,
 .local-time .reply-label {
   color: var(--ash);
 }
