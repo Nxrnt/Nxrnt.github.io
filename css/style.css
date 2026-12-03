@@ -477,25 +477,13 @@ img {
   overflow: hidden;
 }
 
-.showreel-video,
-.showreel-backdrop {
+.showreel-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 0;
-}
-
-/* Vertical (or any) video shown whole, centred */
-.showreel-video {
-  object-fit: contain;
-}
-
-/* Same video, zoomed + blurred, to fill the sides */
-.showreel-backdrop {
   object-fit: cover;
-  filter: blur(28px) brightness(0.45) saturate(1.2);
-  transform: scale(1.15);
 }
 
 .showreel-scanlines {
@@ -515,12 +503,17 @@ img {
   cursor: pointer;
 }
 
-/* Mute / unmute toggle, sits above the scanlines */
-.showreel-mute {
+/* Pause + mute buttons, bottom-right above the scanlines */
+.showreel-controls {
   position: absolute;
   right: 0.75rem;
   bottom: 0.75rem;
   z-index: 3;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.showreel-btn {
   width: 44px;
   height: 44px;
   display: flex;
@@ -534,6 +527,17 @@ img {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.showreel-btn:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.showreel-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }
 
 .showreel-mute:hover {
@@ -1003,13 +1007,21 @@ img {
 }
 
 .carousel-track {
-  /* no double-tap zoom, so double-tap can open a card */
-  touch-action: manipulation;
+  /* Vertical page scroll + pinch zoom stay with the browser; sideways swipes
+     come to the carousel (drag-to-scroll). Also no double-tap zoom, so
+     double-tap can open a card. */
+  touch-action: pan-y pinch-zoom;
   display: flex;
   gap: 1.25rem;
   width: max-content;
   will-change: transform;
   /* movement handled by rAF in main.js — no CSS animation */
+}
+
+.carousel-track.is-dragging,
+.carousel-track.is-dragging * {
+  cursor: grabbing;
+  user-select: none;
 }
 
 /* Work row with too few cards to scroll: centred, no loop */

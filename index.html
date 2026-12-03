@@ -79,7 +79,7 @@
 						class="wordmark-accent">Nixie</span></a>
 				<div class="header-right">
 					<!-- Rendered by js/main.js from data/site.json -->
-					<nav class="header-socials" id="header-socials" aria-label="Social links"></nav>
+					<nav class="header-socials" id="header-socials" aria-label="Header social links"></nav>
 					<nav aria-label="Site navigation">
 						<button class="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle menu">
 							<span class="hamburger" aria-hidden="true"></span>
@@ -107,20 +107,22 @@
 				<div class="panel showreel-panel">
 					<div class="panel-bar">
 						<span class="panel-label">
-							<span class="rec-dot" aria-label="Recording indicator" role="img"></span>
+							<span class="rec-dot" aria-hidden="true"></span>
 							SHOWREEL / IN PRODUCTION
 						</span>
 						<span class="panel-tc">TC 00:00:00:00</span>
 					</div>
 					<div class="showreel-placeholder">
-						<!-- Blurred copy fills the 16:9 frame behind a vertical video -->
-						<video class="showreel-backdrop" src="videos/showreel%20placeholder.mp4" autoplay muted loop
-							playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
-						<video class="showreel-video" src="videos/showreel%20placeholder.mp4" autoplay muted loop
+						<video class="showreel-video" src="videos/showreel-placeholder.mp4" autoplay muted loop
 							playsinline preload="auto" aria-label="Showreel preview"></video>
 						<div class="showreel-scanlines" aria-hidden="true"></div>
-						<button type="button" class="showreel-mute" aria-label="Unmute showreel" aria-pressed="false"
-							hidden></button>
+						<!-- Pause (WCAG 2.2.2) + mute, bottom-right over the video -->
+						<div class="showreel-controls">
+							<button type="button" class="showreel-btn showreel-pause" aria-label="Pause showreel"
+								hidden></button>
+							<button type="button" class="showreel-btn showreel-mute" aria-label="Unmute showreel"
+								aria-pressed="false" hidden></button>
+						</div>
 					</div>
 				</div>
 				<!-- END SHOWREEL -->
@@ -335,14 +337,15 @@
 						<li>
 							<span class="step-num" aria-hidden="true">04</span>
 							<div>
-								<strong>Revisions, then final payment.</strong>
-								<span>Unlimited fixes if it doesn't match the brief. Happy with it? PayPal in
-									USD.</span>
+								<strong>Revisions, then payment.</strong>
+								<span>Unlimited fixes if it doesn't match the brief. Once you're happy with it,
+									you pay by PayPal in USD.</span>
 							</div>
 						</li>
 					</ol>
-					<p class="process-note">Changes beyond the original brief are quoted separately. Long form: 50%
-						upfront to start, the rest on delivery.</p>
+					<p class="process-note">Short form: paid in full once you're happy with the edit. Long form: 50%
+						upfront to start, the rest once you're happy with the edit. Changes beyond the original brief
+						are quoted separately.</p>
 				</div>
 			</div>
 
@@ -398,9 +401,16 @@
 	<!-- ===================== FOOTER ===================== -->
 	<footer class="site-footer" aria-label="Site footer" data-section="footer">
 		<div class="footer-inner">
-			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie <span class="footer-sep">·</span> <a href="#tos" class="footer-link" data-umami-event="Nav click" data-umami-event-section="tos" data-umami-event-from="footer">Terms</a> <span class="footer-sep">·</span> <a href="#privacy" class="footer-link" data-umami-event="Nav click" data-umami-event-section="privacy" data-umami-event-from="footer">Privacy</a></span>
-			<nav class="footer-socials" id="footer-socials" aria-label="Social links"></nav>
-			<p class="footer-note">This site uses cookieless analytics to count visits.</p>
+			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie<span id="footer-terms" hidden> <span
+					class="footer-sep">·</span> <a href="#tos" class="footer-link" data-umami-event="Nav click"
+					data-umami-event-section="tos" data-umami-event-from="footer">Terms</a></span><span
+				id="footer-privacy" hidden> <span class="footer-sep">·</span> <a href="#privacy" class="footer-link"
+					data-umami-event="Nav click" data-umami-event-section="privacy"
+					data-umami-event-from="footer">Privacy</a></span></span>
+			<nav class="footer-socials" id="footer-socials" aria-label="Footer social links"></nav>
+			<p class="footer-note">This site uses cookieless analytics to count visits. Tool icons by <a
+					href="https://icons8.com" target="_blank" rel="noopener noreferrer"
+					class="footer-link">Icons8</a>.</p>
 		</div>
 	</footer>
 

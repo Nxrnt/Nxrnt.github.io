@@ -180,7 +180,10 @@ function makeClientCard(client) {
 function startCarousel(track, origCount, speed = 55) {
   const SPEED = speed; // px per second at 1×
   /* Speed multiplier from the header buttons (may be set before this runs) */
-  const multiplier = () => Number(track.dataset.speed) || 1;
+  const multiplier = () => {
+    const m = Number(track.dataset.speed);
+    return Number.isFinite(m) && track.dataset.speed !== '' && track.dataset.speed != null ? m : 1;
+  };
   let pos    = 0;
   let last   = null;
   let paused = false;
@@ -267,6 +270,65 @@ function startCarousel(track, origCount, speed = 55) {
   document.addEventListener('click', e => {
     if (tapPaused && !track.contains(e.target)) { tapPaused = false; select(null); sync(); }
   });
+
+  /* ---- Manual scrolling while paused (hover, tap, or speed ❚❚) ----
+     Trackpad sideways swipe / Shift+wheel, mouse drag, or finger swipe. */
+  const stopped = () => paused || multiplier() === 0;
+  const moveBy  = dx => {
+    if (halfW <= 0) return;
+    pos = (((pos + dx) % halfW) + halfW) % halfW; /* wrap both ways */
+    track.style.transform = `translateX(${-pos}px)`;
+  };
+
+  track.addEventListener('wheel', e => {
+    if (!stopped()) return;
+    const dx = e.shiftKey ? (e.deltaX || e.deltaY) : e.deltaX;
+    if (!dx || (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return; /* vertical: let the page scroll */
+    e.preventDefault();
+    moveBy(dx);
+  }, { passive: false });
+
+  const DRAG_THRESHOLD = 6;
+  let drag = null;
+  let suppressClick = false;
+
+  track.addEventListener('pointerdown', e => {
+    if (!stopped() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { id: e.pointerId, x: e.clientX, last: e.clientX, moving: false };
+  });
+  track.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moving) {
+      if (Math.abs(e.clientX - drag.x) < DRAG_THRESHOLD) return;
+      drag.moving = true;
+      track.setPointerCapture?.(e.pointerId);
+      track.classList.add('is-dragging');
+    }
+    moveBy(drag.last - e.clientX);
+    drag.last = e.clientX;
+  });
+  const endDrag = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moving) {
+      suppressClick = true; /* the click that follows a drag isn't a tap */
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    track.classList.remove('is-dragging');
+    drag = null;
+  };
+  track.addEventListener('pointerup', endDrag);
+  track.addEventListener('pointercancel', endDrag);
+
+  /* Capture phase: runs before the tap logic and the player's click handler */
+  track.addEventListener('click', e => {
+    if (!suppressClick) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    suppressClick = false;
+  }, true);
+
+  /* Stop the browser's own link/image drag ghost */
+  track.addEventListener('dragstart', e => e.preventDefault());
 }
 
 function populateCarousel(clients) {
@@ -346,25 +408,28 @@ async function initClients(clientConfig) {
 
 /* 1× speed for every carousel, in px per second — change this one number */
 const CAROUSEL_BASE_SPEED = 80;
-const CAROUSEL_SPEEDS = [0.5, 1, 2, 3];
+/* 0 = paused (WCAG 2.2.2). Reduced motion starts every carousel on 0. */
+const CAROUSEL_SPEEDS = [0, 0.5, 1, 2, 3];
 
 function initSpeedControls() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('.speed-ctl[data-track]').forEach(ctl => {
     const track = document.getElementById(ctl.dataset.track);
     if (!track) return;
     ctl.innerHTML = '';
+    if (reduced && track.dataset.speed == null) track.dataset.speed = '0';
 
     const buttons = CAROUSEL_SPEEDS.map(m => {
-      const btn = el('button', 'speed-btn', `${m}×`);
+      const btn = el('button', 'speed-btn', m === 0 ? '❚❚' : `${m}×`);
       btn.type = 'button';
-      btn.setAttribute('aria-label', `${m}× speed`);
+      btn.setAttribute('aria-label', m === 0 ? 'Pause carousel' : `${m}× speed`);
       btn.addEventListener('click', () => {
         track.dataset.speed = String(m);
         buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       });
       return btn;
     });
-    const current = Number(track.dataset.speed) || 1;
+    const current = track.dataset.speed != null ? Number(track.dataset.speed) : 1;
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(CAROUSEL_SPEEDS[i] === current)));
     ctl.append(...buttons);
   });
@@ -863,6 +928,9 @@ function renderTos(groups) {
     list.appendChild(group);
   });
   panel.hidden = !list.children.length;
+  /* Footer "Terms" link only when there's a panel to jump to */
+  const link = document.getElementById('footer-terms');
+  if (link) link.hidden = panel.hidden;
 }
 
 function renderPrivacy(privacy) {
@@ -878,6 +946,9 @@ function renderPrivacy(privacy) {
   });
   const updated = document.getElementById('privacy-updated');
   if (updated && privacy.updated) updated.textContent = `UPDATED ${privacy.updated.toUpperCase()}`;
+  /* Footer "Privacy" link only when there's a notice to open */
+  const link = document.getElementById('footer-privacy');
+  if (link) link.hidden = !list.children.length;
 }
 
 /* Privacy pop-up: footer link (#privacy) opens it; ×, Esc or a click
@@ -1440,11 +1511,9 @@ function initShowreelMute(video) {
   btn.hidden = false;
 
   /* Click anywhere on the video (the button included, via bubbling) toggles
-     sound. Skipped when native controls are showing (reduced motion), so
-     using those doesn't also flip mute — the button still works there. */
+     sound. The pause button stops its own clicks from reaching here. */
   const frame = btn.closest('.showreel-placeholder');
-  (frame || btn).addEventListener('click', e => {
-    if (video.controls && e.target !== btn && !btn.contains(e.target)) return;
+  (frame || btn).addEventListener('click', () => {
     video.muted = !video.muted;
     if (!video.muted) trackEvent('Showreel unmute');
     if (!video.muted && video.paused && video.autoplay) video.play().catch(() => {});
@@ -1474,26 +1543,48 @@ function initShowreelMute(video) {
 /* Keep the blurred backdrop in step with the main video, and respect
    reduced motion by not autoplaying (controls shown instead). */
 function initShowreel() {
-  const main     = document.querySelector('.showreel-video');
-  const backdrop = document.querySelector('.showreel-backdrop');
+  const main = document.querySelector('.showreel-video');
   if (!main) return;
 
   initShowreelMute(main);
+  initShowreelPause(main);
 
+  /* Reduced motion: don't autoplay; the pause/play button starts it */
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    [main, backdrop].forEach(v => { if (v) { v.autoplay = false; v.pause(); } });
-    main.controls = true;
-    return;
+    main.autoplay = false;
+    main.pause();
   }
+}
 
-  if (!backdrop) return;
-  const sync = () => {
-    if (Math.abs(backdrop.currentTime - main.currentTime) > 0.15) backdrop.currentTime = main.currentTime;
+/* Pause / play button (WCAG 2.2.2: moving content needs a pause control) */
+const ICON_SR_PLAY  = 'M8 5v14l11-7z';
+const ICON_SR_PAUSE = 'M6 19h4V5H6v14zm8-14v14h4V5h-4z';
+
+function initShowreelPause(video) {
+  const btn = document.querySelector('.showreel-pause');
+  if (!btn) return;
+
+  const svg  = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  svg.appendChild(path);
+  btn.appendChild(svg);
+
+  const render = () => {
+    const paused = video.paused;
+    path.setAttribute('d', paused ? ICON_SR_PLAY : ICON_SR_PAUSE);
+    btn.setAttribute('aria-label', paused ? 'Play showreel' : 'Pause showreel');
   };
-  main.addEventListener('play',   () => { sync(); backdrop.play().catch(() => {}); });
-  main.addEventListener('pause',  () => backdrop.pause());
-  main.addEventListener('seeked', sync);
-  setInterval(sync, 2000);
+
+  btn.addEventListener('click', e => {
+    e.stopPropagation(); /* the frame's own click toggles sound, not playback */
+    if (video.paused) { video.autoplay = true; video.play().catch(() => {}); }
+    else              { video.autoplay = false; video.pause(); }
+  });
+  ['play', 'pause'].forEach(ev => video.addEventListener(ev, render));
+  render();
+  btn.hidden = false;
 }
 
 
