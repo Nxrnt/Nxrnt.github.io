@@ -2,6 +2,14 @@
    EDITORNIXIE — style.css
    ===================================================== */
 
+@font-face {
+  font-family: 'Rockers Bulshit';
+  src: url('../fonts/Rockers Bulshit.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* =====================
    RESET
    ===================== */
@@ -57,7 +65,7 @@ body {
 /* Germania One only at 28px+ — applied selectively below */
 h1,
 h2 {
-  font-family: 'Germania One', serif;
+  font-family: 'Rockers Bulshit', serif;
   line-height: 1.1;
   color: var(--bone);
 }
@@ -178,7 +186,7 @@ img {
 }
 
 .wordmark {
-  font-family: 'Germania One', serif;
+  font-family: 'Rockers Bulshit', serif;
   font-size: 1.85rem;
   font-weight: 900;
   color: var(--bone);
@@ -487,7 +495,7 @@ img {
 }
 
 .hero-heading {
-  font-family: 'Germania One', serif;
+  font-family: 'Rockers Bulshit', serif;
   font-size: clamp(2.2rem, 4vw, 3.2rem);
   font-weight: 900;
   color: var(--bone);
@@ -572,7 +580,7 @@ img {
    SECTION HEADINGS
    ===================== */
 .section-heading {
-  font-family: 'Germania One', serif;
+  font-family: 'Rockers Bulshit', serif;
   font-size: clamp(1.85rem, 3vw, 2.6rem);
   font-weight: 900;
   color: var(--bone);
