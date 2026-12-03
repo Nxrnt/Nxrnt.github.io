@@ -152,14 +152,20 @@
 					<h2 class="section-heading" id="work-heading">Some of my work</h2>
 
 					<div class="work-carousel-section">
-						<p class="work-carousel-label">Short form</p>
+						<div class="carousel-header">
+							<p class="work-carousel-label">Short form</p>
+							<div class="speed-ctl" data-track="short-track" role="group" aria-label="Short form carousel speed"></div>
+						</div>
 						<div class="carousel-wrap">
 							<div class="carousel-track" id="short-track"></div>
 						</div>
 					</div>
 
 					<div class="work-carousel-section">
-						<p class="work-carousel-label">Long form</p>
+						<div class="carousel-header">
+							<p class="work-carousel-label">Long form</p>
+							<div class="speed-ctl" data-track="long-track" role="group" aria-label="Long form carousel speed"></div>
+						</div>
 						<div class="carousel-wrap">
 							<div class="carousel-track" id="long-track"></div>
 						</div>
@@ -174,7 +180,10 @@
 					<span class="panel-tc">TC 00:00:08:00</span>
 				</div>
 				<div class="panel-body clients-body">
-					<h3>Creators I've worked with</h3>
+					<div class="carousel-header carousel-header--clients">
+						<h3>Creators I've worked with</h3>
+						<div class="speed-ctl" data-track="clientTrack" role="group" aria-label="Clients carousel speed"></div>
+					</div>
 					<div class="carousel-wrap">
 						<div class="carousel-track" id="clientTrack">
 							<!-- Rendered by js/main.js from the clients array -->

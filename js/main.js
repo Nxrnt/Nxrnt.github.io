@@ -151,7 +151,9 @@ function makeClientCard(client) {
 
 /* rAF-based seamless scroll — no CSS animation */
 function startCarousel(track, origCount, speed = 55) {
-  const SPEED = speed; // px per second
+  const SPEED = speed; // px per second at 1×
+  /* Speed multiplier from the header buttons (may be set before this runs) */
+  const multiplier = () => Number(track.dataset.speed) || 1;
   let pos    = 0;
   let last   = null;
   let paused = false;
@@ -167,7 +169,7 @@ function startCarousel(track, origCount, speed = 55) {
   function tick(ts) {
     if (!paused && halfW > 0) {
       if (last !== null) {
-        pos += SPEED * (ts - last) / 1000;
+        pos += SPEED * multiplier() * (ts - last) / 1000;
         if (pos >= halfW) pos -= halfW;
         track.style.transform = `translateX(${-pos}px)`;
       }
@@ -269,7 +271,7 @@ function populateCarousel(clients) {
     const origCount = track.children.length;
     Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
 
-    startCarousel(track, origCount, 42); /* client carousel — slowest */
+    startCarousel(track, origCount, CAROUSEL_BASE_SPEED);
   });
 }
 
@@ -308,6 +310,37 @@ async function initClients(clientConfig) {
 
   /* Manual entries first (real images, no API needed), then YouTube-fetched */
   populateCarousel([...manualClients, ...youtubeClients]);
+}
+
+
+/* =====================================================
+   CAROUSEL SPEED BUTTONS (0.5× · 1× · 2× · 3×)
+   ===================================================== */
+
+/* 1× speed for every carousel, in px per second — change this one number */
+const CAROUSEL_BASE_SPEED = 80;
+const CAROUSEL_SPEEDS = [0.5, 1, 2, 3];
+
+function initSpeedControls() {
+  document.querySelectorAll('.speed-ctl[data-track]').forEach(ctl => {
+    const track = document.getElementById(ctl.dataset.track);
+    if (!track) return;
+    ctl.innerHTML = '';
+
+    const buttons = CAROUSEL_SPEEDS.map(m => {
+      const btn = el('button', 'speed-btn', `${m}×`);
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `${m}× speed`);
+      btn.addEventListener('click', () => {
+        track.dataset.speed = String(m);
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      });
+      return btn;
+    });
+    const current = Number(track.dataset.speed) || 1;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(CAROUSEL_SPEEDS[i] === current)));
+    ctl.append(...buttons);
+  });
 }
 
 
@@ -1448,6 +1481,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initMobileNav();
   initShowreel();
   initPlayer();
+  initSpeedControls();
 
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
@@ -1477,8 +1511,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* Titles / thumbnails from YouTube first, then build the carousels
      (the carousels clone cards, so they need final data up front) */
   enrichProjects(projects).then(p => {
-    populateWorkCarousel(p.short, 'short-track', 'short', 80); /* px per second */
-    populateWorkCarousel(p.long,  'long-track',  'long',  68);
+    populateWorkCarousel(p.short, 'short-track', 'short', CAROUSEL_BASE_SPEED);
+    populateWorkCarousel(p.long,  'long-track',  'long',  CAROUSEL_BASE_SPEED);
   });
   initClients(clientConfig);
   initPlayhead();
