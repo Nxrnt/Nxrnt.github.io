@@ -1,4 +1,9 @@
 {
+  "notice": {
+    "active": true,
+    "label": "WIP",
+    "text": "Site still in production. Some sections are placeholders."
+  },
   "rates": [
     {
       "name": "Short form",

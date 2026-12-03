@@ -602,9 +602,10 @@ const CONTACT_TYPES = {
   discord: {
     label: 'DISCORD', name: 'Discord', external: true,
     /* No "add friend" link exists, so clicking copies the username.
-       With a numeric "id" in site.json it also opens the profile. */
+       With a numeric "id" in site.json the toast offers the profile link. */
     copy: true,
-    href: (v, c) => c?.id ? `https://discord.com/users/${c.id}` : null,
+    href:    () => null, /* never navigates: a new tab would steal focus and block the copy */
+    profile: (v, c) => c?.id ? `https://discord.com/users/${c.id}` : null,
     handle: v => '@' + v,
     icon: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z',
   },
@@ -628,10 +629,11 @@ function makeLink(type, value, className, contact) {
     a.type = 'button';
   }
   if (type.copy) {
+    const profile = type.profile?.(value, contact);
     a.addEventListener('click', () => {
-      copyText(value).then(ok => showToast(ok
-        ? `Copied ${value}. Add me on ${type.name}!`
-        : `My ${type.name}: ${value}`));
+      copyText(value).then(ok => showToast(
+        ok ? `Copied ${value}. Add me on ${type.name}!` : `My ${type.name}: ${value}`,
+        profile ? { href: profile, label: 'Open profile ↗' } : null));
     });
   }
   return a;
@@ -642,14 +644,15 @@ async function copyText(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    /* Older browsers / non-secure contexts */
+    /* Older browsers / non-secure contexts (e.g. plain http) */
     try {
       const ta = el('textarea');
       ta.value = text;
       ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;opacity:0;';
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
       document.body.appendChild(ta);
       ta.select();
+      ta.setSelectionRange(0, text.length); /* iOS */
       const ok = document.execCommand('copy');
       ta.remove();
       return ok;
@@ -657,7 +660,7 @@ async function copyText(text) {
   }
 }
 
-function showToast(message) {
+function showToast(message, action) {
   let toast = document.getElementById('toast');
   if (!toast) {
     toast = el('div', 'toast');
@@ -665,11 +668,26 @@ function showToast(message) {
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
     document.body.appendChild(toast);
+    /* Keep it up while the pointer is on it (so the link can be clicked) */
+    toast.addEventListener('mouseenter', () => clearTimeout(showToast.timer));
+    toast.addEventListener('mouseleave', () => hideToastSoon(toast, 1500));
   }
-  toast.textContent = message;
+  toast.innerHTML = '';
+  toast.appendChild(el('span', null, message));
+  if (action) {
+    const link  = el('a', 'toast-action', action.label);
+    link.href   = action.href;
+    link.target = '_blank';
+    link.rel    = 'noopener noreferrer';
+    toast.appendChild(link);
+  }
   toast.classList.add('is-visible');
+  hideToastSoon(toast, action ? 6000 : 2800);
+}
+
+function hideToastSoon(toast, ms) {
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
+  showToast.timer = setTimeout(() => toast.classList.remove('is-visible'), ms);
 }
 
 function renderContacts(contacts) {
@@ -684,9 +702,8 @@ function renderContacts(contacts) {
     const type = CONTACT_TYPES[key];
     if (!type || !value) return;
     const handle = type.handle(value);
-    const opens  = type.href(value, contact);
     const newTab = type.copy
-      ? (opens ? ' (copies username, opens profile)' : ' (copies username)')
+      ? ' (copies username)'
       : (type.external ? ' (opens in new tab)' : '');
 
     if (cards && card) {
@@ -811,6 +828,30 @@ async function renderTestimonials(items) {
   if (!valid.some(t => t.channel) || !getApiKey()) return;
   const settled = await Promise.allSettled(valid.map(t => t.channel ? fetchChannel(t.channel) : null));
   draw(settled.map(r => r.status === 'fulfilled' ? r.value : null));
+}
+
+
+/* =====================================================
+   WORK-IN-PROGRESS NOTICE — data/site.json "notice"
+   ===================================================== */
+
+function initNotice(notice) {
+  if (!notice?.active || !notice.text) return;
+  try { if (sessionStorage.getItem('notice-dismissed')) return; } catch {}
+
+  const box = el('div', 'wip-notice');
+  box.setAttribute('role', 'note');
+  const label = el('span', 'wip-label', notice.label || 'WIP');
+  label.prepend(el('span', 'wip-dot'));
+  const close = el('button', 'wip-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss notice');
+  close.addEventListener('click', () => {
+    box.remove();
+    try { sessionStorage.setItem('notice-dismissed', '1'); } catch {}
+  });
+  box.append(label, el('span', 'wip-text', notice.text), close);
+  document.body.appendChild(box);
 }
 
 
@@ -1402,6 +1443,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initSaleBanner(sale);
   renderRates(site.rates ?? []);
   renderContacts(site.contact ?? []);
+  initNotice(site.notice);
   renderBrief(site.brief ?? []);
   renderFaq(site.faq ?? []);
   renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
