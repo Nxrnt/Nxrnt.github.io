@@ -393,11 +393,21 @@ img {
   gap: 0.5rem;
 }
 
+@keyframes tc-pulse {
+  0%, 100% { opacity: 0.65; }
+  50%       { opacity: 0.25; }
+}
+
 .panel-tc {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.6rem;
   letter-spacing: 0.06em;
-  color: var(--grey-600);
+  color: var(--ash);
+  animation: tc-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-tc { animation: none; }
 }
 
 .panel-body {
@@ -879,17 +889,24 @@ img {
    ===================== */
 .about-intro-body {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+.about-intro-body > div {
+  flex: 1;
 }
 
 .about-avatar {
-  width: 100px;
-  height: 100px;
-  border-radius: var(--radius);
-  border: 2px solid var(--grey-600);
-  object-fit: cover;
+  order: 2;
+  width: 240px;
   flex-shrink: 0;
+  height: auto;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 6px;
+  border: 1px solid var(--grey-600);
 }
 
 .about-intro {
@@ -897,6 +914,10 @@ img {
   font-size: 1rem;
   line-height: 1.7;
   max-width: 60ch;
+}
+
+.about-intro + .about-intro {
+  margin-top: 0.9rem;
 }
 
 .about-grid {
@@ -1065,7 +1086,7 @@ img {
   line-height: 1.2;
 }
 
-.rate-block--turnaround .rate-price {
+.rate-price.rate-block--turnaround {
   color: var(--pink);
 }
 
