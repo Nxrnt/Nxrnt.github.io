@@ -60,6 +60,7 @@
       "title": null,
       "creator": "MomoCita",
       "format": "square",
+      "badge": "Promo",
       "views": null,
       "desc": null,
       "thumb": null,
@@ -173,9 +174,19 @@
       "title": "When You Outsmart Mom...",
       "creator": "Beluga",
       "views": "Trial edit",
+      "badge": "Trial",
       "desc": null,
       "thumb": null,
       "link": "https://youtu.be/i-p7YyVJN8Q"
+    },
+    {
+      "title": null,
+      "creator": "RyanPictures",
+      "views": "Trial edit",
+      "badge": "Trial",
+      "desc": null,
+      "thumb": null,
+      "link": "https://youtu.be/hEMSxvZbOS4"
     }
   ]
 }

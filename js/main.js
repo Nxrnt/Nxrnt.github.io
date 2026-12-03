@@ -376,8 +376,8 @@ async function initClients(clientConfig) {
     subs: e.line || client.subs,
   });
 
-  /* Shown in the same order as data/clients.json */
-  populateCarousel(entries.map(e => e.manual
+  /* New random order on every page load, like the work carousels */
+  populateCarousel(shuffle(entries).map(e => e.manual
     ? e.manual
     : withOverrides(lookupChannel(e.url) || placeholderClient(e.url), e)));
 }
@@ -545,11 +545,13 @@ async function enrichProjects(projects) {
 }
 
 function makeWorkCard(project, type) {
-  /* "format": "square" entries live in the short row but get a 1:1 card */
+  /* "format": "square" entries live in the short row but get a 1:1 card.
+     That only sets the shape: square cards get no Short/Long tag, so label
+     them with "badge" (e.g. "Promo") instead. */
   const format   = project.format === 'square' ? 'square' : type;
   const isShort  = type === 'short';
-  const tagClass = { short: 'card-tag--short', long: 'card-tag--long', square: 'card-tag--promo' }[format];
-  const tagLabel = { short: 'Short',           long: 'Long',           square: 'Promo' }[format];
+  const tagClass = { short: 'card-tag--short', long: 'card-tag--long' }[format];
+  const tagLabel = { short: 'Short',           long: 'Long' }[format];
   const cardMod  = `work-card--${format}`;
 
   const el = document.createElement(project.link ? 'a' : 'div');
@@ -572,11 +574,6 @@ function makeWorkCard(project, type) {
 
   const thumb = document.createElement('div');
   thumb.className = 'card-thumb';
-
-  const tag       = document.createElement('span');
-  tag.className   = `card-tag ${tagClass}`;
-  tag.textContent = tagLabel;
-  thumb.appendChild(tag);
 
   if (project.thumb) {
     const img   = document.createElement('img');
@@ -608,15 +605,32 @@ function makeWorkCard(project, type) {
   title.className   = 'card-title';
   title.textContent = project.title;
 
-  /* "Creator · 1.2M views" on one line; just the creator if no views */
+  /* One row: "Creator · 1.2M views" on the left, format tag on the right */
   const byline = [project.creator, project.views].filter(Boolean).join(' · ');
-  info.appendChild(title);
-  if (byline) {
-    const creator       = document.createElement('span');
-    creator.className   = 'card-creator';
-    creator.textContent = byline;
-    info.appendChild(creator);
+  const meta   = document.createElement('div');
+  meta.className = 'card-meta';
+
+  const creator       = document.createElement('span');
+  creator.className   = 'card-creator';
+  creator.textContent = byline;
+
+  meta.append(creator);
+  /* Optional extra tag from projects.json, e.g. "badge": "Trial".
+     "Promo" keeps the gold it had as a format tag; others are olive. */
+  if (project.badge) {
+    const badge       = document.createElement('span');
+    const isPromo     = /^promo$/i.test(String(project.badge).trim());
+    badge.className   = `card-tag ${isPromo ? 'card-tag--promo' : 'card-tag--badge'}`;
+    badge.textContent = project.badge;
+    meta.append(badge);
   }
+  if (tagLabel) {
+    const tag       = document.createElement('span');
+    tag.className   = `card-tag ${tagClass}`;
+    tag.textContent = tagLabel;
+    meta.append(tag);
+  }
+  info.append(title, meta);
 
   /* Long cards keep their optional description line */
   if (!isShort && project.desc) {

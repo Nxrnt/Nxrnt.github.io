@@ -913,34 +913,52 @@ img {
   padding: 0.5rem;
 }
 
-/* Format tag — solid so it reads on any thumbnail */
+/* Format tag — right end of the caption's creator row. Solid accent
+   outline, faint fill of the same accent. Bone text: pink and purple text
+   fail AA on their own tint (checked: bone is 9:1+ on every tag). */
 .card-tag {
-  position: absolute;
-  top: 0.6rem;
-  left: 0.6rem;
-  z-index: 1; /* stay above the thumbnail */
+  flex-shrink: 0;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 500;
+  line-height: 1.4;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 0.22rem 0.55rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--tag-color);
   border-radius: 2px;
-  /* black text: AA contrast on both pink and purple */
-  color: var(--black);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  background: color-mix(in srgb, var(--tag-color) 18%, transparent);
+  color: var(--bone);
 }
 
 .card-tag--short {
-  background: var(--pink);
+  --tag-color: var(--pink);
 }
 
 .card-tag--long {
-  background: var(--purple);
+  --tag-color: var(--purple);
 }
 
 .card-tag--promo {
-  background: var(--gold);
+  --tag-color: var(--gold);
+}
+
+/* Extra tag from "badge" in projects.json (e.g. TRIAL) */
+.card-tag--badge {
+  --tag-color: var(--olive);
+}
+
+/* Creator · views on the left, tag pushed to the right */
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.card-meta .card-creator {
+  flex: 1;
+  min-width: 0;
 }
 
 .card-info {
