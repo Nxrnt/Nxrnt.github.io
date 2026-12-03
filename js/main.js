@@ -12,6 +12,33 @@ function getApiKey() {
 
 
 /* =====================================================
+   ANALYTICS — Umami Cloud (cookieless)
+   Contact links use data-umami-event attributes. Showreel and project
+   plays are tracked from code so only real plays count (not taps that
+   just pause a carousel, or clicks that mute).
+   ===================================================== */
+
+function trackEvent(event, data) {
+  try { window.umami?.track(event, data); } catch {}
+}
+
+/* "Section click": every click on something interactive, tagged with the
+   section it happened in (data-section on each <section>/header/footer).
+   The video player pop-up counts as its own "player" section. */
+const CLICKABLE = 'a, button, summary, input, [role="button"], .work-card, .client-card, .showreel-placeholder';
+
+function initSectionTracking() {
+  document.addEventListener('click', e => {
+    const target = e.target.closest?.(CLICKABLE);
+    if (!target) return;
+    const section = target.closest('[data-section]')?.dataset.section
+      || (target.closest('#player') ? 'player' : 'other');
+    trackEvent('Section click', { section });
+  }, { capture: true, passive: true });
+}
+
+
+/* =====================================================
    YOUTUBE API
    ===================================================== */
 
@@ -748,6 +775,14 @@ function hideToastSoon(toast, ms) {
   showToast.timer = setTimeout(() => toast.classList.remove('is-visible'), ms);
 }
 
+/* Umami: one "Contact click" event, split by type (email/x/discord/youtube)
+   and where on the page it was clicked (card/header/footer) */
+function tagContact(node, type, location) {
+  node.setAttribute('data-umami-event', 'Contact click');
+  node.setAttribute('data-umami-event-type', type);
+  node.setAttribute('data-umami-event-location', location);
+}
+
 function renderContacts(contacts) {
   const cards  = document.getElementById('contact-links');
   const icons  = ['header-socials', 'footer-socials']
@@ -766,6 +801,7 @@ function renderContacts(contacts) {
 
     if (cards && card) {
       const a   = makeLink(type, value, 'panel contact-card', contact);
+      tagContact(a, key, 'card');
       a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
       const bar = el('div', 'panel-bar');
       bar.appendChild(el('span', 'panel-label', type.label));
@@ -783,6 +819,7 @@ function renderContacts(contacts) {
     icons.forEach(nav => {
       if (nav.id === 'header-socials' && !header) return;
       const a = makeLink(type, value, 'social-icon', contact);
+      tagContact(a, key, nav.id === 'header-socials' ? 'header' : 'footer');
       a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
       const svg = document.createElementNS(SVG_NS, 'svg');
       svg.setAttribute('viewBox', '0 0 24 24');
@@ -809,6 +846,23 @@ function renderBrief(items) {
     list.appendChild(li);
   });
   wrap.hidden = false;
+}
+
+function renderTos(groups) {
+  const panel = document.getElementById('tos');
+  const list  = document.getElementById('tos-list');
+  if (!panel || !list) return;
+  list.innerHTML = '';
+  groups.forEach(({ heading, items }) => {
+    if (!heading || !items?.length) return;
+    const group = el('div', 'tos-group');
+    group.appendChild(el('h4', 'tos-heading', heading));
+    const ul = el('ul', 'style-list');
+    items.forEach(item => ul.appendChild(el('li', null, item)));
+    group.appendChild(ul);
+    list.appendChild(group);
+  });
+  panel.hidden = !list.children.length;
 }
 
 function renderFaq(faq) {
@@ -1207,6 +1261,7 @@ function openPlayer(card) {
   if (!els.dialog || !card?.dataset.player || typeof els.dialog.showModal !== 'function') return false;
 
   const { player, src, format, title } = card.dataset;
+  trackEvent('Project card click', { title: title || src, format });
   closePlayerMedia();
   els.dialog.classList.toggle('player--short',  format === 'short');
   els.dialog.classList.toggle('player--square', format === 'square');
@@ -1361,6 +1416,7 @@ function initShowreelMute(video) {
   (frame || btn).addEventListener('click', e => {
     if (video.controls && e.target !== btn && !btn.contains(e.target)) return;
     video.muted = !video.muted;
+    if (!video.muted) trackEvent('Showreel unmute');
     if (!video.muted && video.paused && video.autoplay) video.play().catch(() => {});
   });
   video.addEventListener('volumechange', render); /* stays right if native controls are used */
@@ -1484,6 +1540,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initShowreel();
   initPlayer();
   initSpeedControls();
+  initSectionTracking();
 
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
@@ -1507,6 +1564,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderContacts(site.contact ?? []);
   initNotice(site.notice);
   renderBrief(site.brief ?? []);
+  renderTos(site.tos ?? []);
   renderFaq(site.faq ?? []);
   renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
 

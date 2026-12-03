@@ -85,5 +85,27 @@
       "q": "Do you work with clients outside the UK?",
       "a": "Yes. I'm based in the UK and work with creators worldwide. Payment is via PayPal in USD, and my local time is shown at the top of the page."
     }
+  ],
+  "tos": [
+    {
+      "heading": "Pricing & payment",
+      "items": [
+        "All pricing in $USD",
+        "Payment via PayPal only"
+      ]
+    },
+    {
+      "heading": "Credits & portfolio",
+      "items": [
+        "Credit me as Twitter @EditorNixie in all posts featuring my work",
+        "I retain the right to use completed work for portfolio purposes once uploaded"
+      ]
+    },
+    {
+      "heading": "General terms",
+      "items": [
+        "I reserve the right to refuse any commission"
+      ]
+    }
   ]
 }

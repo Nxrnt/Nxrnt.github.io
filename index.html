@@ -44,6 +44,10 @@
 		rel="stylesheet">
 
 	<link rel="stylesheet" href="css/style.css?v=dev">
+
+	<!-- Analytics: Umami Cloud (cookieless). Only counts on nxrnt.com, not local testing.
+	     Website ID from cloud.umami.is → Settings → Websites. -->
+	<script defer src="https://cloud.umami.is/script.js" data-website-id="0b58b752-2211-4ba2-83bc-2b2a93389165" data-domains="nxrnt.com"></script>
 </head>
 
 <body>
@@ -69,7 +73,7 @@
 		<div id="sale-banner" class="sale-banner" role="status" aria-live="polite"></div>
 
 		<!-- ===================== HEADER ===================== -->
-		<header class="site-header">
+		<header class="site-header" data-section="header">
 			<div class="header-inner">
 				<a href="#top" class="wordmark" aria-label="EditorNixie, back to top">Editor<span
 						class="wordmark-accent">Nixie</span></a>
@@ -81,9 +85,10 @@
 							<span class="hamburger" aria-hidden="true"></span>
 						</button>
 						<ul class="nav-list" id="nav-menu" role="list">
-							<li><a href="#work">Work</a></li>
-							<li><a href="#about">About</a></li>
-							<li><a href="#contact">Contact</a></li>
+							<li><a href="#work" data-umami-event="Nav click" data-umami-event-section="work">Work</a></li>
+							<li><a href="#about" data-umami-event="Nav click" data-umami-event-section="about">About</a></li>
+							<li><a href="#details" data-umami-event="Nav click" data-umami-event-section="details">Details</a></li>
+							<li><a href="#contact" data-umami-event="Nav click" data-umami-event-section="contact">Contact</a></li>
 						</ul>
 					</nav>
 				</div>
@@ -95,7 +100,7 @@
 	<main id="top">
 
 		<!-- ===================== HERO ===================== -->
-		<section class="page-section hero-section" aria-label="Introduction">
+		<section class="page-section hero-section" aria-label="Introduction" data-section="intro">
 			<div class="hero-layout">
 
 				<!-- SHOWREEL PANEL -->
@@ -131,7 +136,7 @@
 						<p class="hero-desc">I'm Nixie, a freelance editor for content creators. I turn your recordings
 							and streams into tight, fast-paced videos
 							with clean captions and jokes that land.</p>
-						<a href="#contact" class="btn btn-primary">Contact me →</a>
+						<a href="#contact" class="btn btn-primary" data-umami-event="Nav click" data-umami-event-section="contact" data-umami-event-from="hero button">Contact me →</a>
 						<p class="local-time"><span class="reply-label">My time:</span> <span id="london-clock"></span>
 							<span class="reply-label">(London, UK)</span>
 						</p>
@@ -142,7 +147,7 @@
 		</section>
 
 		<!-- ===================== WORK ===================== -->
-		<section class="page-section" id="work" aria-labelledby="work-heading">
+		<section class="page-section" id="work" data-section="work" aria-labelledby="work-heading">
 			<div class="panel work-panel">
 				<div class="panel-bar">
 					<span class="panel-label">01 / WORK</span>
@@ -202,22 +207,10 @@
 					<div class="testimonials" id="testimonials"></div>
 				</div>
 			</div>
-
-			<!-- Rates + turnaround -->
-			<div class="panel">
-				<div class="panel-bar">
-					<span class="panel-label">RATES &amp; TURNAROUND</span>
-				</div>
-				<div class="panel-body">
-					<!-- Rendered by js/main.js from data/site.json -->
-					<div class="rates-row" id="rates-row"></div>
-				</div>
-			</div>
-
 		</section>
 
 		<!-- ===================== ABOUT ===================== -->
-		<section class="page-section" id="about" aria-labelledby="about-heading">
+		<section class="page-section" id="about" data-section="about" aria-labelledby="about-heading">
 
 			<!-- Who + niche -->
 			<div class="panel">
@@ -292,6 +285,23 @@
 				</div>
 
 			</div>
+		</section>
+
+		<!-- ===================== DETAILS ===================== -->
+		<section class="page-section" id="details" data-section="details" aria-labelledby="details-heading">
+
+			<!-- Rates + turnaround -->
+			<div class="panel">
+				<div class="panel-bar">
+					<span class="panel-label">03 / DETAILS</span>
+					<span class="panel-tc">TC 00:02:10:00</span>
+				</div>
+				<div class="panel-body">
+					<h2 class="section-heading" id="details-heading">The details.</h2>
+					<!-- Rendered by js/main.js from data/site.json -->
+					<div class="rates-row" id="rates-row"></div>
+				</div>
+			</div>
 
 			<!-- Process -->
 			<div class="panel">
@@ -336,6 +346,17 @@
 				</div>
 			</div>
 
+			<!-- TOS – rendered by js/main.js from data/site.json ("tos") -->
+			<div class="panel" id="tos" hidden>
+				<div class="panel-bar">
+					<span class="panel-label">TOS</span>
+				</div>
+				<div class="panel-body">
+					<h3>Terms of service</h3>
+					<div class="tos-grid" id="tos-list"></div>
+				</div>
+			</div>
+
 			<!-- FAQ – rendered by js/main.js from data/site.json ("faq") -->
 			<div class="panel" id="faq-panel" hidden>
 				<div class="panel-bar">
@@ -350,12 +371,12 @@
 		</section>
 
 		<!-- ===================== CONTACT ===================== -->
-		<section class="page-section" id="contact" aria-labelledby="contact-heading">
+		<section class="page-section" id="contact" data-section="contact" aria-labelledby="contact-heading">
 
 			<div class="panel">
 				<div class="panel-bar">
-					<span class="panel-label">03 / CONTACT</span>
-					<span class="panel-tc">TC 00:02:45:00</span>
+					<span class="panel-label">04 / CONTACT</span>
+					<span class="panel-tc">TC 00:03:20:00</span>
 				</div>
 				<div class="panel-body">
 					<h2 class="section-heading" id="contact-heading">Send it over.</h2>
@@ -376,10 +397,11 @@
 	</main>
 
 	<!-- ===================== FOOTER ===================== -->
-	<footer class="site-footer" aria-label="Site footer">
+	<footer class="site-footer" aria-label="Site footer" data-section="footer">
 		<div class="footer-inner">
-			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie</span>
+			<span class="footer-copy">© <span id="footer-year">2026</span> Nixie <span class="footer-sep">·</span> <a href="#tos" class="footer-link" data-umami-event="Nav click" data-umami-event-section="tos" data-umami-event-from="footer">Terms</a></span>
 			<nav class="footer-socials" id="footer-socials" aria-label="Social links"></nav>
+			<p class="footer-note">This site uses cookieless analytics to count visits.</p>
 		</div>
 	</footer>
 

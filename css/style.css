@@ -364,6 +364,7 @@ img {
 /* Offset anchor scroll by the sticky top bar height (header + optional sale banner) */
 #work,
 #about,
+#details,
 #contact {
   scroll-margin-top: var(--top-offset, 64px);
 }
@@ -1425,6 +1426,55 @@ img {
   font-size: 0.82rem;
   color: var(--ash);
   line-height: 1.45;
+}
+
+/* TOS */
+#tos {
+  scroll-margin-top: var(--top-offset, 64px);
+}
+
+.tos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.tos-heading {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ash);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.65rem;
+  border-bottom: 1px solid var(--grey-600);
+}
+
+.tos-group .style-list li {
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.footer-note {
+  flex-basis: 100%;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: var(--ash);
+  opacity: 0.75;
+}
+
+.footer-sep {
+  color: var(--grey-600);
+}
+
+.footer-link {
+  color: var(--ash);
+}
+
+.footer-link:hover {
+  color: var(--gold);
 }
 
 /* FAQ */
