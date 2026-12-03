@@ -34,7 +34,14 @@ function formatSubs(n) {
   return n + ' subs';
 }
 
-async function fetchChannel(url) {
+/* One request per channel per page load, shared by clients + testimonials */
+const channelRequests = new Map();
+function fetchChannel(url) {
+  if (!channelRequests.has(url)) channelRequests.set(url, fetchChannelFromApi(url));
+  return channelRequests.get(url);
+}
+
+async function fetchChannelFromApi(url) {
   const apiKey = getApiKey();
   if (!apiKey) return null;
 
@@ -66,21 +73,29 @@ async function fetchChannel(url) {
   };
 }
 
-/* localStorage cache — 24 hours */
-const CACHE_KEY = 'nx_clients_v1';
-const CACHE_TTL = 24 * 60 * 60 * 1000;
+/* No client cache: channels are fetched fresh on every load so
+   changes always show immediately. Clear caches left by older versions. */
+try {
+  localStorage.removeItem('nx_clients_v1');
+  localStorage.removeItem('nx_clients_v2');
+} catch {}
 
-function readCache() {
-  try {
-    const { ts, data } = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-    return (ts && Date.now() - ts < CACHE_TTL) ? data : null;
-  } catch { return null; }
-}
+/* Placeholder avatar for channels without a fetched pfp.
+   Checked once on load; if the file is missing, cards fall back to initials. */
+const BLANK_AVATAR = 'images/blank-avatar.png';
+let blankAvatarSrc = null;
+const blankAvatarCheck = new Promise(resolve => {
+  const img   = new Image();
+  img.onload  = () => { blankAvatarSrc = BLANK_AVATAR; resolve(); };
+  img.onerror = () => resolve();
+  img.src     = BLANK_AVATAR;
+});
 
-function writeCache(data) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
-  } catch {}
+/* Shown when there's no API key or a channel couldn't be fetched */
+function placeholderClient(url) {
+  const parsed = parseChannelUrl(url);
+  const name = parsed && parsed.param !== 'id' ? parsed.value.replace(/^@/, '') : 'YouTube channel';
+  return { name, handle: url, subs: null, pfp: null, link: url };
 }
 
 
@@ -104,9 +119,10 @@ function makeClientCard(client) {
   const pfp = document.createElement('div');
   pfp.className = 'client-pfp';
 
-  if (client?.pfp) {
+  const pfpSrc = client?.pfp || blankAvatarSrc;
+  if (pfpSrc) {
     const img   = document.createElement('img');
-    img.src     = client.pfp;
+    img.src     = pfpSrc;
     img.alt     = '';
     img.width   = 72;
     img.height  = 72;
@@ -211,42 +227,25 @@ async function initClients(clientConfig) {
     return;
   }
 
+  await blankAvatarCheck;
+
   /* Split: strings are YouTube URLs to fetch; objects are manual entries (shown immediately) */
   const youtubeUrls   = clientConfig.filter(c => typeof c === 'string');
   const manualClients = clientConfig.filter(c => c && typeof c === 'object');
 
-  const apiKey = getApiKey();
-  let youtubeClients = [];
+  let youtubeClients = youtubeUrls.map(placeholderClient);
 
-  if (youtubeUrls.length) {
-    if (!apiKey) {
-      /* No key — show link-only placeholders for YouTube entries */
-      youtubeClients = youtubeUrls.map((url, i) => ({
-        name: `Client ${i + 1}`, handle: url, subs: null, pfp: null, link: url,
-      }));
-    } else {
-      const cached = readCache();
-      if (cached) {
-        youtubeClients = cached;
-      } else {
-        const status       = document.createElement('span');
-        status.className   = 'carousel-status';
-        status.textContent = 'Loading channels…';
-        track.appendChild(status);
+  if (youtubeUrls.length && getApiKey()) {
+    const status       = document.createElement('span');
+    status.className   = 'carousel-status';
+    status.textContent = 'Loading channels…';
+    track.appendChild(status);
 
-        try {
-          const settled = await Promise.allSettled(youtubeUrls.map(fetchChannel));
-          youtubeClients = settled.map((r, i) =>
-            (r.status === 'fulfilled' && r.value)
-              ? r.value
-              : { name: youtubeUrls[i], handle: youtubeUrls[i], subs: null, pfp: null, link: youtubeUrls[i] }
-          );
-          writeCache(youtubeClients);
-        } catch (err) {
-          console.error('Client carousel fetch failed:', err);
-        }
-      }
-    }
+    const settled = await Promise.allSettled(youtubeUrls.map(fetchChannel));
+    youtubeClients = settled.map((r, i) => {
+      if (r.status === 'rejected') console.error('Client fetch failed:', youtubeUrls[i], r.reason);
+      return (r.status === 'fulfilled' && r.value) ? r.value : placeholderClient(youtubeUrls[i]);
+    });
   }
 
   /* Manual entries first (real images, no API needed), then YouTube-fetched */
@@ -346,6 +345,204 @@ function populateWorkCarousel(projects, trackId, type, speed = 55) {
     Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
     startCarousel(track, origCount, speed);
   });
+}
+
+
+/* =====================================================
+   SITE DATA (rates, contact links) — data/site.json
+   ===================================================== */
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function renderRates(rates) {
+  const row = document.getElementById('rates-row');
+  if (!row) return;
+  row.innerHTML = '';
+  rates.forEach(rate => {
+    const block = el('div', 'rate-block');
+    const grid  = el('div', 'rate-grid');
+    [['Pricing', rate.price, 'rate-price'],
+     ['Turnaround', rate.turnaround, 'rate-price rate-block--turnaround']]
+      .forEach(([label, value, cls]) => {
+        if (!value) return;
+        const item = el('div', 'rate-item');
+        item.append(el('span', 'rate-label', label), el('span', cls, value));
+        grid.appendChild(item);
+      });
+    block.append(el('h3', null, rate.name), grid);
+    row.appendChild(block);
+  });
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const CONTACT_TYPES = {
+  email: {
+    label: 'EMAIL', name: 'Email', external: false,
+    href: v => `mailto:${v}`, handle: v => v,
+    icon: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z',
+  },
+  x: {
+    label: 'X / TWITTER', name: 'X', external: true,
+    href: v => `https://x.com/${v}`, handle: v => '@' + v,
+    icon: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.26 5.634 5.904-5.634zm-1.161 17.52h1.833L7.084 4.126H5.117z',
+  },
+  discord: {
+    label: 'DISCORD', name: 'Discord', external: true,
+    href: v => `https://discord.com/users/${v}`, handle: v => '@' + v,
+    icon: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z',
+  },
+  youtube: {
+    label: 'YOUTUBE', name: 'YouTube', external: true,
+    href: v => `https://www.youtube.com/@${v}`, handle: v => '@' + v,
+    icon: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
+  },
+};
+
+function makeLink(type, value, className) {
+  const a = el('a', className);
+  a.href = type.href(value);
+  if (type.external) {
+    a.target = '_blank';
+    a.rel    = 'noopener noreferrer';
+  }
+  return a;
+}
+
+function renderContacts(contacts) {
+  const cards  = document.getElementById('contact-links');
+  const footer = document.getElementById('footer-socials');
+  if (cards)  cards.innerHTML  = '';
+  if (footer) footer.innerHTML = '';
+
+  contacts.forEach(({ type: key, value, card }) => {
+    const type = CONTACT_TYPES[key];
+    if (!type || !value) return;
+    const handle = type.handle(value);
+    const newTab = type.external ? ' (opens in new tab)' : '';
+
+    if (cards && card) {
+      const a   = makeLink(type, value, 'panel contact-card');
+      a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
+      const bar = el('div', 'panel-bar');
+      bar.appendChild(el('span', 'panel-label', type.label));
+      const body = el('div', 'panel-body contact-body');
+      body.appendChild(el('span', 'contact-handle', handle));
+      a.append(bar, body);
+      cards.appendChild(a);
+    }
+
+    if (footer) {
+      const a = makeLink(type, value, 'footer-icon');
+      a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', type.icon);
+      svg.appendChild(path);
+      a.appendChild(svg);
+      footer.appendChild(a);
+    }
+  });
+}
+
+
+function renderBrief(items) {
+  const wrap = document.getElementById('brief');
+  const list = document.getElementById('brief-list');
+  if (!wrap || !list || !items.length) return;
+  list.innerHTML = '';
+  items.forEach(item => {
+    const li = el('li');
+    li.append(el('strong', null, item.label));
+    if (item.detail) li.append(el('span', null, item.detail));
+    list.appendChild(li);
+  });
+  wrap.hidden = false;
+}
+
+function renderFaq(faq) {
+  const panel = document.getElementById('faq-panel');
+  const list  = document.getElementById('faq-list');
+  if (!panel || !list || !faq.length) return;
+  list.innerHTML = '';
+  faq.forEach(({ q, a }) => {
+    if (!q || !a) return;
+    const item = el('details', 'faq-item');
+    item.append(el('summary', null, q), el('p', null, a));
+    list.appendChild(item);
+  });
+  panel.hidden = !list.children.length;
+}
+
+/* Testimonials — data/testimonials.json. Panel stays hidden while empty.
+   With "channel" set to a YouTube URL, name / subs / pfp / link are fetched
+   like the client carousel. Anything filled in by hand wins over the API. */
+function makeTestimonial(t, ch) {
+  const name   = t.name   || ch?.name || placeholderClient(t.channel).name;
+  const role   = t.role   || ch?.subs || '';
+  const pfp    = t.avatar || ch?.pfp  || blankAvatarSrc;
+  const link   = t.link   || t.channel || null;
+
+  const fig   = el('figure', 'testimonial');
+  const quote = el('blockquote');
+  quote.append(el('p', null, `“${t.quote}”`));
+
+  const cap    = el('figcaption');
+  const avatar = el('div', 'testimonial-avatar');
+  if (pfp) {
+    const img = el('img');
+    img.src = pfp; img.alt = ''; img.width = 40; img.height = 40; img.loading = 'lazy';
+    avatar.appendChild(img);
+  } else {
+    avatar.textContent = name.replace(/^@/, '').slice(0, 2).toUpperCase();
+  }
+
+  const who   = el('div', 'testimonial-who');
+  const label = link ? el('a', 'testimonial-name', name) : el('span', 'testimonial-name', name);
+  if (link) { label.href = link; label.target = '_blank'; label.rel = 'noopener noreferrer'; }
+  who.appendChild(label);
+  if (role) who.appendChild(el('span', 'testimonial-role', role));
+
+  cap.append(avatar, who);
+  fig.append(quote, cap);
+  return fig;
+}
+
+async function renderTestimonials(items) {
+  const panel = document.getElementById('testimonials-panel');
+  const list  = document.getElementById('testimonials');
+  if (!panel || !list) return;
+
+  /* "link" pointing at a YouTube channel works the same as "channel" */
+  const isYouTubeChannel = url => {
+    try { return /(^|\.)youtube\.com$/.test(new URL(url).hostname) && !!parseChannelUrl(url); }
+    catch { return false; }
+  };
+  const normalised = items.map(t =>
+    (t && !t.channel && t.link && isYouTubeChannel(t.link)) ? { ...t, channel: t.link } : t);
+
+  /* "template": true entries are never shown */
+  const valid = normalised.filter(t => t?.quote && (t.name || t.channel) && !t.template);
+  const draw  = channels => {
+    list.innerHTML = '';
+    valid.forEach((t, i) => list.appendChild(makeTestimonial(t, channels[i])));
+  };
+
+  /* Unhide straight away (so the scroll fade-in sees the panel), draw with
+     placeholders, then redraw once channel details arrive */
+  panel.hidden = !valid.length;
+  await blankAvatarCheck;
+  draw([]);
+
+  if (!valid.some(t => t.channel) || !getApiKey()) return;
+  const settled = await Promise.allSettled(valid.map(t => t.channel ? fetchChannel(t.channel) : null));
+  draw(settled.map(r => r.status === 'fulfilled' ? r.value : null));
 }
 
 
@@ -513,17 +710,23 @@ function initMobileNav() {
   const menu   = document.getElementById('nav-menu');
   if (!toggle || !menu) return;
 
+  const setOpen = open => {
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.classList.toggle('open', open);
+  };
+
   toggle.addEventListener('click', () => {
-    const open = toggle.getAttribute('aria-expanded') === 'true';
-    toggle.setAttribute('aria-expanded', String(!open));
-    menu.classList.toggle('open', !open);
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
   });
 
-  menu.querySelectorAll('a').forEach(a => {
-    a.addEventListener('click', () => {
-      toggle.setAttribute('aria-expanded', 'false');
-      menu.classList.remove('open');
-    });
+  menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+
+  /* Close on Escape or a tap outside the header */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menu.classList.contains('open')) { setOpen(false); toggle.focus(); }
+  });
+  document.addEventListener('click', e => {
+    if (menu.classList.contains('open') && !e.target.closest('.site-header')) setOpen(false);
   });
 }
 
@@ -534,23 +737,35 @@ function initMobileNav() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   initLondonClock();
+  initMobileNav();
 
-  const [projectsRes, clientsRes, saleRes] = await Promise.allSettled([
-    fetch('data/projects.json').then(r => r.json()),
-    fetch('data/clients.json').then(r => r.json()),
-    fetch('data/sale.json').then(r => r.json()),
+  const year = document.getElementById('footer-year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  const [projectsRes, clientsRes, saleRes, siteRes, testimonialsRes] = await Promise.allSettled([
+    fetch('data/projects.json', { cache: 'no-store' }).then(r => r.json()),
+    fetch('data/clients.json', { cache: 'no-store' }).then(r => r.json()),
+    fetch('data/sale.json', { cache: 'no-store' }).then(r => r.json()),
+    fetch('data/site.json', { cache: 'no-store' }).then(r => r.json()),
+    fetch('data/testimonials.json', { cache: 'no-store' }).then(r => r.json()),
   ]);
 
   const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : {};
   const clientConfig = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];
   const sale         = saleRes.status     === 'fulfilled' ? saleRes.value     : null;
+  const site         = siteRes.status     === 'fulfilled' ? siteRes.value     : {};
+  const testimonials = testimonialsRes.status === 'fulfilled' ? testimonialsRes.value : [];
 
   initSaleBanner(sale);
+  renderRates(site.rates ?? []);
+  renderContacts(site.contact ?? []);
+  renderBrief(site.brief ?? []);
+  renderFaq(site.faq ?? []);
+  renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
 
   populateWorkCarousel(projects.short ?? [], 'short-track', 'short', 32);
   populateWorkCarousel(projects.long  ?? [], 'long-track',  'long',  68);
   initClients(clientConfig);
   initPlayhead();
-  initScrollFade();
-  initMobileNav();
+  initScrollFade(); /* after rendering, so generated panels fade in too */
 });

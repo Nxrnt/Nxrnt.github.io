@@ -1,0 +1,72 @@
+{
+  "rates": [
+    {
+      "name": "Short form",
+      "price": "from $20 USD",
+      "turnaround": "~2 days"
+    },
+    {
+      "name": "Long form",
+      "price": "from $100 USD",
+      "turnaround": "~1 week"
+    }
+  ],
+  "contact": [
+    {
+      "type": "email",
+      "value": "peter@nxrnt.com",
+      "card": true
+    },
+    {
+      "type": "x",
+      "value": "EditorNixie",
+      "card": true
+    },
+    {
+      "type": "discord",
+      "value": "Nxrnt",
+      "card": true
+    },
+    {
+      "type": "youtube",
+      "value": "NixieDev",
+      "card": false
+    }
+  ],
+  "brief": [
+    {
+      "label": "Your channel link",
+      "detail": "So I can see your content and audience."
+    },
+    {
+      "label": "How long the footage is",
+      "detail": "Total runtime, and roughly how long you want the final video."
+    },
+    {
+      "label": "Your deadline",
+      "detail": "When you need it back."
+    },
+    {
+      "label": "A video whose style you like",
+      "detail": "Yours or anyone else's. The fastest way to show what you want."
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do I send footage?",
+      "a": "Any share link works: Google Drive, Dropbox, WeTransfer, or anything else I can download from. Add timestamps or markers if you've already picked the moments you want."
+    },
+    {
+      "q": "Do you make thumbnails?",
+      "a": "Thumbnails aren't my speciality, so I don't sell them. If you're stuck and need one urgently, I'm happy to have a go for free."
+    },
+    {
+      "q": "What do I get back?",
+      "a": "An upload-ready MP4 at 1080p. Shorts come in vertical 1080×1920."
+    },
+    {
+      "q": "Do you work with clients outside the UK?",
+      "a": "Yes. I'm based in the UK and work with creators worldwide. Payment is via PayPal in USD, and my local time is shown at the top of the page."
+    }
+  ]
+}
