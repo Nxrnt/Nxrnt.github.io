@@ -15,22 +15,26 @@
     {
       "type": "email",
       "value": "peter@nxrnt.com",
-      "card": true
+      "card": true,
+      "header": true
     },
     {
       "type": "x",
       "value": "EditorNixie",
-      "card": true
+      "card": true,
+      "header": true
     },
     {
       "type": "discord",
       "value": "Nxrnt",
-      "card": true
+      "card": true,
+      "header": false
     },
     {
       "type": "youtube",
       "value": "NixieDev",
-      "card": false
+      "card": false,
+      "header": false
     }
   ],
   "brief": [

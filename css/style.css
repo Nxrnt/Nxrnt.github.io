@@ -764,10 +764,41 @@ img {
 
 .work-card--short {
   width: 200px;
+  position: relative;
 }
 
 .work-card--short .card-thumb {
   aspect-ratio: 9 / 16;
+}
+
+.work-card--short .card-thumb img,
+.work-card--short .card-thumb video {
+  object-fit: cover;
+}
+
+/* Caption block overlays the bottom of the thumbnail, so the card is
+   exactly the 9:16 thumbnail height. Same box as before: same padding,
+   (near-)solid panel background, plus a light blur behind it. */
+.work-card--short .card-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  background: rgba(31, 29, 34, 0.94); /* --grey-800 */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 0 0 3px 3px; /* card is 4px with a 1px border */
+  pointer-events: none; /* clicks fall through to the card → player */
+}
+
+.work-card--short .card-title {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .work-card--long {
@@ -786,7 +817,8 @@ img {
   /* width comes from parent; height from aspect-ratio on the card modifier */
 }
 
-.card-thumb img {
+.card-thumb img,
+.card-thumb video {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -810,30 +842,30 @@ img {
   padding: 0.5rem;
 }
 
-/* Format tag */
+/* Format tag — solid so it reads on any thumbnail */
 .card-tag {
   position: absolute;
   top: 0.6rem;
   left: 0.6rem;
+  z-index: 1; /* stay above the thumbnail */
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.6rem;
+  font-size: 0.62rem;
+  font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 0.2rem 0.5rem;
+  padding: 0.22rem 0.55rem;
   border-radius: 2px;
-  /* bone text ensures AA contrast on both tag backgrounds */
-  color: var(--bone);
-  border: 1px solid;
+  /* black text: AA contrast on both pink and purple */
+  color: var(--black);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
 .card-tag--short {
-  background: rgba(241, 91, 181, 0.15);
-  border-color: rgba(241, 91, 181, 0.4);
+  background: var(--pink);
 }
 
 .card-tag--long {
-  background: rgba(155, 93, 229, 0.15);
-  border-color: rgba(155, 93, 229, 0.4);
+  background: var(--purple);
 }
 
 .card-info {
@@ -1447,6 +1479,367 @@ a.testimonial-name:hover {
 
 [hidden] {
   display: none !important;
+}
+
+/* =====================
+   VIDEO PLAYER
+   ===================== */
+.player {
+  margin: auto;
+  padding: 0;
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--grey-900);
+  color: var(--bone);
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+  /* 16:9 video + ~80px of bars, never taller than the screen */
+  width: min(92vw, 1100px, calc((92vh - 80px) * 16 / 9));
+  width: min(92vw, 1100px, calc((92dvh - 80px) * 16 / 9));
+  max-width: none;
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+
+.player::backdrop {
+  background: rgba(10, 10, 11, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Lock page scroll while the player is open */
+html:has(.player[open]) {
+  overflow: hidden;
+}
+
+.player-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+.player-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.player-external {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.player-close {
+  background: none;
+  border: none;
+  color: var(--ash);
+  font-size: 1.4rem;
+  line-height: 1;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.player-close:hover {
+  color: var(--gold);
+}
+
+.player-stage {
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+.player-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.player-media,
+.player-media iframe,
+.player-media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+/* Sits over the video: click = play/pause; hides YouTube's own UI */
+.player-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-overlay:focus-visible {
+  outline: none;
+}
+
+/* Big play icon, only while paused */
+.player-bigplay {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(10, 10, 11, 0.7);
+  border: 1px solid var(--gold);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.15s, transform 0.15s;
+  position: relative;
+}
+
+.player-bigplay::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-35%, -50%);
+  border-style: solid;
+  border-width: 12px 0 12px 20px;
+  border-color: transparent transparent transparent var(--gold);
+}
+
+.player-overlay.is-paused .player-bigplay {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Control bar — styled like a timeline */
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--grey-800);
+  border-top: 1px solid var(--grey-600);
+}
+
+.player-btn {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--bone);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.player-btn:hover {
+  color: var(--gold);
+  border-color: var(--grey-600);
+}
+
+.player-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.player-tc {
+  flex-shrink: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-dur {
+  color: var(--ash);
+}
+
+/* Scrub bar: gold fill up to the playhead */
+.player-scrub {
+  --progress: 0%;
+  flex: 1;
+  min-width: 60px;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.player-scrub::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--gold) var(--progress), var(--grey-600) var(--progress));
+}
+
+.player-scrub::-moz-range-track {
+  height: 6px;
+  border-radius: 1px;
+  background: var(--grey-600);
+}
+
+.player-scrub::-moz-range-progress {
+  height: 6px;
+  background: var(--gold);
+}
+
+/* Playhead: thin bar like an editor's */
+.player-scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 4px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 1px;
+  background: var(--bone);
+  border: 0;
+}
+
+.player-scrub::-moz-range-thumb {
+  width: 4px;
+  height: 18px;
+  border-radius: 1px;
+  background: var(--bone);
+  border: 0;
+}
+
+.player-scrub:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Fullscreen: video fills, controls stay at the bottom */
+.player-stage:fullscreen {
+  width: 100vw;
+  height: 100vh;
+}
+
+.player-stage:fullscreen .player-frame {
+  flex: 1;
+  aspect-ratio: auto;
+}
+
+/* Shorts: vertical frame; dialog width follows the video, not the title */
+.player--short {
+  width: min(92vw, calc((min(88vh, 860px) - 90px) * 9 / 16));
+}
+
+.player--short .player-frame {
+  aspect-ratio: 9 / 16;
+}
+
+.player--short .player-stage:fullscreen .player-frame {
+  aspect-ratio: auto;
+}
+
+/* Touch screens: bigger targets, chunkier scrub bar */
+@media (pointer: coarse) {
+  .player-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .player-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .player-scrub {
+    height: 32px;
+  }
+
+  .player-scrub::-webkit-slider-runnable-track {
+    height: 8px;
+  }
+
+  .player-scrub::-moz-range-track,
+  .player-scrub::-moz-range-progress {
+    height: 8px;
+  }
+
+  .player-scrub::-webkit-slider-thumb {
+    width: 6px;
+    height: 26px;
+    margin-top: -9px;
+  }
+
+  .player-scrub::-moz-range-thumb {
+    width: 6px;
+    height: 26px;
+  }
+
+  .player-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Phones: player goes edge to edge */
+@media (max-width: 680px) {
+  .player {
+    width: min(100vw, calc((100dvh - 96px) * 16 / 9));
+    max-height: 100dvh;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+  }
+
+  .player--short {
+    width: min(100vw, calc((100dvh - 96px) * 9 / 16));
+    border-left: var(--panel-border);
+    border-right: var(--panel-border);
+  }
+
+  .player::backdrop {
+    background: rgba(10, 10, 11, 0.95);
+  }
+
+  .player-bar {
+    padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  }
+
+  .player-controls {
+    gap: 0.35rem;
+    padding: 0.3rem 0.4rem;
+  }
+
+  /* "Watch on YouTube ↗" → "YouTube ↗" */
+  .player-external-long {
+    display: none;
+  }
+
+  .player-bigplay {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Narrow: drop the duration to make room for the scrub bar */
+@media (max-width: 480px) {
+  .player-dur {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-bigplay {
+    transition: none;
+  }
 }
 
 /* =====================

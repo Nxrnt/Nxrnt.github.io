@@ -377,6 +377,35 @@
 		</div>
 	</footer>
 
+	<!-- Video player (opened from work cards by js/main.js) -->
+	<dialog class="player" id="player" aria-labelledby="player-title">
+		<div class="player-bar panel-bar">
+			<span class="panel-label player-title" id="player-title"></span>
+			<div class="player-actions">
+				<a class="player-external" id="player-external" target="_blank" rel="noopener noreferrer"></a>
+				<button type="button" class="player-close" id="player-close" aria-label="Close video">×</button>
+			</div>
+		</div>
+		<div class="player-stage" id="player-stage">
+			<div class="player-frame" id="player-frame">
+				<div class="player-media" id="player-media"></div>
+				<!-- Catches clicks (play/pause) so YouTube's own UI never shows -->
+				<button type="button" class="player-overlay" id="player-overlay" aria-label="Play" tabindex="-1">
+					<span class="player-bigplay" aria-hidden="true"></span>
+				</button>
+			</div>
+			<div class="player-controls">
+				<button type="button" class="player-btn" id="player-play" aria-label="Play"></button>
+				<span class="player-tc"><span id="player-time">00:00:00:00</span><span class="player-dur"> / <span
+							id="player-duration">00:00:00:00</span></span></span>
+				<input type="range" class="player-scrub" id="player-scrub" min="0" max="1000" value="0" step="1"
+					aria-label="Seek">
+				<button type="button" class="player-btn" id="player-mute" aria-label="Mute"></button>
+				<button type="button" class="player-btn" id="player-fs" aria-label="Fullscreen"></button>
+			</div>
+		</div>
+	</dialog>
+
 	<!-- Default config – overwritten by config.js when present (locally) or injected by GitHub Actions on deploy -->
 	<script>window.YT_CONFIG = { apiKey: '' };</script>
 	<script src="config.js?v=dev" onerror="void 0"></script>

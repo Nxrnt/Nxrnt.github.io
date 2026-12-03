@@ -204,6 +204,7 @@ function startCarousel(track, origCount, speed = 55) {
   };
 
   track.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; });
+  track.addEventListener('keydown', () => { lastPointer = 'mouse'; }); /* Enter = normal click */
 
   track.addEventListener('click', e => {
     if (lastPointer === 'mouse') return; /* mouse clicks open links normally */
@@ -218,7 +219,7 @@ function startCarousel(track, origCount, speed = 55) {
       select(lastTap.before.selected);
       sync();
       lastTap = { card: null, time: 0, before: null };
-      if (card.href) window.open(card.href, '_blank', 'noopener');
+      if (!openPlayer(card) && card.href) window.open(card.href, '_blank', 'noopener');
       return;
     }
 
@@ -314,6 +315,93 @@ async function initClients(clientConfig) {
    WORK CAROUSELS
    ===================================================== */
 
+/* ---- Video links: YouTube or a direct video file ----
+   data/projects.json "link" can be either. For YouTube links:
+     - thumb null  → YouTube's thumbnail (no API key needed)
+     - title null  → the video's YouTube title
+     - creator null → the uploading channel's name
+   (via oEmbed, so no API key needed — works locally too)
+   Anything filled in by hand always wins. For direct files (.mp4 etc.)
+   with thumb null, the video's first frame is used as the thumbnail. */
+
+function parseYouTubeVideoId(url) {
+  try {
+    const u    = new URL(url);
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    if (host === 'youtu.be') return u.pathname.slice(1).split('/')[0] || null;
+    if (host !== 'youtube.com' && host !== 'youtube-nocookie.com') return null;
+    if (u.pathname === '/watch') return u.searchParams.get('v');
+    const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{6,})/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+function isDirectVideo(url) {
+  return typeof url === 'string' && /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url);
+}
+
+/* Title + channel via YouTube oEmbed: public, no API key, no quota.
+   One request per video, all in parallel. */
+async function fetchVideoDetails(ids) {
+  const out = {};
+  await Promise.all(ids.map(async id => {
+    try {
+      const watch = `https://www.youtube.com/watch?v=${id}`;
+      const res   = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`);
+      if (!res.ok) throw new Error(`oEmbed ${res.status}`);
+      const data = await res.json();
+      out[id] = { title: data.title, channel: data.author_name };
+    } catch (err) {
+      console.error('Video details fetch failed:', id, err);
+    }
+  }));
+  return out;
+}
+
+/* Resolves true if the image loads and isn't YouTube's 120×90 "missing" placeholder */
+function imageExists(src) {
+  return new Promise(resolve => {
+    const img   = new Image();
+    img.onload  = () => resolve(img.naturalWidth > 120);
+    img.onerror = () => resolve(false);
+    img.src     = src;
+  });
+}
+
+/* Shorts: YouTube's vertical original-aspect thumbnail (oardefault, 1080×1920).
+   hqdefault for Shorts is 4:3 with blurred side fill, so it's only a fallback. */
+async function youTubeThumb(id, vertical) {
+  const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  if (!vertical) return hq;
+  const oar = `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
+  return (await imageExists(oar)) ? oar : hq;
+}
+
+async function enrichProjects(projects) {
+  const all = [...(projects.short ?? []), ...(projects.long ?? [])];
+  const ids = [...new Set(all.map(p => parseYouTubeVideoId(p?.link)).filter(Boolean))];
+  const details = await fetchVideoDetails(ids);
+
+  const enrich = async (p, vertical) => {
+    if (!p) return p;
+    const id   = parseYouTubeVideoId(p.link);
+    const meta = id ? details[id] : null;
+    return {
+      ...p,
+      title:      p.title   || meta?.title   || (id ? 'YouTube video' : 'Untitled'),
+      creator:    p.creator || meta?.channel || '',
+      thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
+      videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
+    };
+  };
+
+  const [short, long] = await Promise.all([
+    Promise.all((projects.short ?? []).map(p => enrich(p, true))),
+    Promise.all((projects.long  ?? []).map(p => enrich(p, false))),
+  ]);
+  return { short, long };
+}
+
 function makeWorkCard(project, type) {
   const isShort  = type === 'short';
   const tagClass = isShort ? 'card-tag--short' : 'card-tag--long';
@@ -326,6 +414,16 @@ function makeWorkCard(project, type) {
     el.href   = project.link;
     el.target = '_blank';
     el.rel    = 'noopener noreferrer';
+
+    /* Playable on-site: data-* survives the carousel's cloneNode */
+    const ytId = parseYouTubeVideoId(project.link);
+    if (ytId || isDirectVideo(project.link)) {
+      el.dataset.player = ytId ? 'youtube' : 'file';
+      el.dataset.src    = ytId || project.link;
+      el.dataset.format = type;
+      el.dataset.title  = project.title || '';
+      el.setAttribute('aria-label', `Play ${project.title || 'video'}`);
+    }
   }
 
   const thumb = document.createElement('div');
@@ -342,6 +440,16 @@ function makeWorkCard(project, type) {
     img.alt     = '';
     img.loading = 'lazy';
     thumb.appendChild(img);
+  } else if (project.videoThumb) {
+    /* Direct video file with no thumb: show its first frame */
+    const vid       = document.createElement('video');
+    vid.src         = project.videoThumb + '#t=0.1';
+    vid.muted       = true;
+    vid.playsInline = true;
+    vid.preload     = 'metadata';
+    vid.setAttribute('aria-hidden', 'true');
+    vid.tabIndex    = -1;
+    thumb.appendChild(vid);
   } else {
     const ph       = document.createElement('span');
     ph.className   = 'card-thumb-placeholder';
@@ -356,13 +464,18 @@ function makeWorkCard(project, type) {
   title.className   = 'card-title';
   title.textContent = project.title;
 
-  const creator       = document.createElement('span');
-  creator.className   = 'card-creator';
-  creator.textContent = project.creator;
+  /* "Creator · 1.2M views" on one line; just the creator if no views */
+  const byline = [project.creator, project.views].filter(Boolean).join(' · ');
+  info.appendChild(title);
+  if (byline) {
+    const creator       = document.createElement('span');
+    creator.className   = 'card-creator';
+    creator.textContent = byline;
+    info.appendChild(creator);
+  }
 
-  info.append(title, creator);
-
-  if (project.desc) {
+  /* Long cards keep their optional description line */
+  if (!isShort && project.desc) {
     const desc       = document.createElement('span');
     desc.className   = 'card-desc';
     desc.textContent = project.desc;
@@ -477,7 +590,7 @@ function renderContacts(contacts) {
   if (cards)  cards.innerHTML  = '';
   icons.forEach(nav => { nav.innerHTML = ''; });
 
-  contacts.forEach(({ type: key, value, card }) => {
+  contacts.forEach(({ type: key, value, card, header }) => {
     const type = CONTACT_TYPES[key];
     if (!type || !value) return;
     const handle = type.handle(value);
@@ -494,8 +607,10 @@ function renderContacts(contacts) {
       cards.appendChild(a);
     }
 
-    /* Icon links: header (always on screen) + footer */
+    /* Icon links: footer gets all of them; the header only those with
+       "header": true in data/site.json */
     icons.forEach(nav => {
+      if (nav.id === 'header-socials' && !header) return;
       const a = makeLink(type, value, 'social-icon');
       a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
       const svg = document.createElementNS(SVG_NS, 'svg');
@@ -728,6 +843,291 @@ function initLondonClock() {
 
 
 /* =====================================================
+   VIDEO PLAYER (work cards)
+   ===================================================== */
+
+/* Custom player: YouTube (IFrame API, native controls hidden) or a video
+   file, both driven by the same site-styled control bar.               */
+
+const ICON_PLAY     = 'M8 5v14l11-7z';
+const ICON_PAUSE    = 'M6 19h4V5H6v14zm8-14v14h4V5h-4z';
+const ICON_REPLAY   = 'M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z';
+const ICON_FS       = 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z';
+const ICON_FS_EXIT  = 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z';
+const TC_FPS        = 30;
+
+function setIcon(btn, d) {
+  let path = btn.querySelector('path');
+  if (!path) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    path = document.createElementNS(SVG_NS, 'path');
+    svg.appendChild(path);
+    btn.appendChild(svg);
+  }
+  path.setAttribute('d', d);
+}
+
+/* Seconds → HH:MM:SS:FF (editor-style timecode) */
+function toTimecode(sec) {
+  sec = Math.max(0, sec || 0);
+  const f = Math.floor((sec % 1) * TC_FPS);
+  const t = Math.floor(sec);
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}:${pad(f)}`;
+}
+
+/* Load the YouTube IFrame API once, on first use */
+function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve();
+  if (!loadYouTubeApi.promise) {
+    loadYouTubeApi.promise = new Promise((resolve, reject) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); resolve(); };
+      const script   = document.createElement('script');
+      script.src     = 'https://www.youtube.com/iframe_api';
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  return loadYouTubeApi.promise;
+}
+
+/* Both adapters expose the same small interface to the control bar */
+function youTubeAdapter(host, id, onChange) {
+  const mount = document.createElement('div');
+  host.appendChild(mount);
+  let player = null;
+  let muted  = false;
+  let state  = -1; /* YT.PlayerState: -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued */
+
+  const ready = loadYouTubeApi().then(() => new Promise(resolve => {
+    player = new YT.Player(mount, {
+      videoId: id,
+      host: 'https://www.youtube-nocookie.com',
+      playerVars: {
+        autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0,
+        playsinline: 1, iv_load_policy: 3, modestbranding: 1,
+      },
+      events: {
+        onReady: () => { player.playVideo(); resolve(); onChange(); },
+        onStateChange: e => {
+          state = e.data;
+          if (state === 0) { player.seekTo(0, true); player.pauseVideo(); } /* skip YouTube's end screen */
+          onChange();
+        },
+      },
+    });
+  }));
+
+  return {
+    ready,
+    play:     () => player?.playVideo?.(),
+    pause:    () => player?.pauseVideo?.(),
+    paused:   () => state !== 1 && state !== 3,
+    ended:    () => state === 0,
+    time:     () => player?.getCurrentTime?.() || 0,
+    duration: () => player?.getDuration?.() || 0,
+    seek:     t  => player?.seekTo?.(t, true),
+    muted:    () => muted,
+    setMuted: m  => { muted = m; m ? player?.mute?.() : player?.unMute?.(); onChange(); },
+    destroy:  () => { try { player?.destroy?.(); } catch {} },
+  };
+}
+
+function fileAdapter(host, src, onChange) {
+  const v = document.createElement('video');
+  v.src = src; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+  ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange', 'ended', 'seeked']
+    .forEach(ev => v.addEventListener(ev, onChange));
+  v.addEventListener('ended', () => { v.currentTime = 0; });
+  host.appendChild(v);
+  return {
+    ready:    Promise.resolve(),
+    play:     () => v.play().catch(() => {}),
+    pause:    () => v.pause(),
+    paused:   () => v.paused,
+    ended:    () => v.ended,
+    time:     () => v.currentTime,
+    duration: () => v.duration || 0,
+    seek:     t  => { v.currentTime = t; },
+    muted:    () => v.muted,
+    setMuted: m  => { v.muted = m; },
+    destroy:  () => { v.pause(); v.removeAttribute('src'); v.load(); },
+  };
+}
+
+const playerState = { media: null, timer: null, scrubbing: false };
+
+function playerEls() {
+  const $ = id => document.getElementById(id);
+  return {
+    dialog: $('player'), stage: $('player-stage'), media: $('player-media'),
+    overlay: $('player-overlay'), play: $('player-play'), mute: $('player-mute'),
+    fs: $('player-fs'), scrub: $('player-scrub'), time: $('player-time'),
+    duration: $('player-duration'), title: $('player-title'), external: $('player-external'),
+  };
+}
+
+function renderPlayer() {
+  const m = playerState.media;
+  if (!m) return;
+  const els    = playerEls();
+  const paused = m.paused();
+  const dur    = m.duration();
+  const t      = m.time();
+
+  setIcon(els.play, paused ? ICON_PLAY : ICON_PAUSE);
+  els.play.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+  els.overlay.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+  els.overlay.classList.toggle('is-paused', paused);
+
+  setIcon(els.mute, m.muted() ? ICON_MUTED : ICON_UNMUTED);
+  els.mute.setAttribute('aria-label', m.muted() ? 'Unmute' : 'Mute');
+
+  const fsOn = !!document.fullscreenElement;
+  setIcon(els.fs, fsOn ? ICON_FS_EXIT : ICON_FS);
+  els.fs.setAttribute('aria-label', fsOn ? 'Exit fullscreen' : 'Fullscreen');
+
+  els.time.textContent     = toTimecode(t);
+  els.duration.textContent = toTimecode(dur);
+  if (!playerState.scrubbing) {
+    els.scrub.value = dur ? Math.round((t / dur) * 1000) : 0;
+  }
+  els.scrub.style.setProperty('--progress', (els.scrub.value / 10) + '%');
+  els.scrub.setAttribute('aria-valuetext', `${toTimecode(t)} of ${toTimecode(dur)}`);
+}
+
+function togglePlay() {
+  const m = playerState.media;
+  if (!m) return;
+  m.paused() ? m.play() : m.pause();
+}
+
+/* Opens a work card's video in the on-page player.
+   Returns false if the card has nothing playable (caller falls back to the link). */
+function openPlayer(card) {
+  const els = playerEls();
+  if (!els.dialog || !card?.dataset.player || typeof els.dialog.showModal !== 'function') return false;
+
+  const { player, src, format, title } = card.dataset;
+  closePlayerMedia();
+  els.dialog.classList.toggle('player--short', format === 'short');
+
+  playerState.media = player === 'youtube'
+    ? youTubeAdapter(els.media, src, renderPlayer)
+    : fileAdapter(els.media, src, renderPlayer);
+  playerState.media.ready.catch(() => {
+    /* API blocked (e.g. by an extension): fall back to the plain link */
+    els.dialog.close();
+    window.open(card.href, '_blank', 'noopener');
+  });
+
+  /* YouTube has no timeupdate event, so poll while open */
+  playerState.timer = setInterval(renderPlayer, 100);
+
+  els.title.textContent    = title || 'Video';
+  els.external.href        = card.href;
+  els.external.innerHTML = '';
+  els.external.append(
+    el('span', 'player-external-long', player === 'youtube' ? 'Watch on ' : 'Open '),
+    player === 'youtube' ? 'YouTube ↗' : 'file ↗');
+  els.fs.hidden = !document.fullscreenEnabled; /* e.g. iPhone Safari */
+
+  /* Don't talk over the showreel */
+  const reel = document.querySelector('.showreel-video');
+  if (reel) reel.muted = true;
+
+  els.dialog.showModal();
+  els.play.focus();
+  renderPlayer();
+  return true;
+}
+
+function closePlayerMedia() {
+  clearInterval(playerState.timer);
+  playerState.media?.destroy();
+  playerState.media = null;
+  const media = document.getElementById('player-media');
+  if (media) media.innerHTML = '';
+}
+
+function initPlayer() {
+  const els = playerEls();
+  if (!els.dialog) return;
+
+  els.dialog.addEventListener('close', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    closePlayerMedia();
+  });
+  document.getElementById('player-close')?.addEventListener('click', () => els.dialog.close());
+
+  /* Click on the dark backdrop (outside the box) closes */
+  els.dialog.addEventListener('click', e => { if (e.target === els.dialog) els.dialog.close(); });
+
+  els.overlay.addEventListener('click', togglePlay);
+  els.play.addEventListener('click', togglePlay);
+  els.mute.addEventListener('click', () => {
+    const m = playerState.media;
+    if (m) { m.setMuted(!m.muted()); renderPlayer(); }
+  });
+  els.fs.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else els.stage.requestFullscreen?.().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', renderPlayer);
+
+  /* Scrubbing: preview while dragging, seek on release */
+  els.scrub.addEventListener('input', () => {
+    playerState.scrubbing = true;
+    const m = playerState.media;
+    if (!m) return;
+    const t = (els.scrub.value / 1000) * m.duration();
+    els.time.textContent = toTimecode(t);
+    els.scrub.style.setProperty('--progress', (els.scrub.value / 10) + '%');
+  });
+  els.scrub.addEventListener('change', () => {
+    const m = playerState.media;
+    if (m) m.seek((els.scrub.value / 1000) * m.duration());
+    playerState.scrubbing = false;
+  });
+
+  /* Keyboard: Space/K play, ←/→ 5s, M mute, F fullscreen */
+  els.dialog.addEventListener('keydown', e => {
+    const m = playerState.media;
+    if (!m || e.metaKey || e.ctrlKey || e.altKey) return;
+    const onScrub = e.target === els.scrub;
+    switch (e.key.toLowerCase()) {
+      case ' ':
+      case 'k':
+        if (e.target.tagName === 'BUTTON' && e.key === ' ') return; /* buttons handle Space themselves */
+        e.preventDefault(); togglePlay(); break;
+      case 'arrowleft':
+        if (onScrub) return;
+        e.preventDefault(); m.seek(Math.max(0, m.time() - 5)); break;
+      case 'arrowright':
+        if (onScrub) return;
+        e.preventDefault(); m.seek(Math.min(m.duration(), m.time() + 5)); break;
+      case 'm':
+        m.setMuted(!m.muted()); renderPlayer(); break;
+      case 'f':
+        if (!els.fs.hidden) els.fs.click(); break;
+    }
+  });
+
+  /* Mouse / keyboard: clicking a playable card opens the player instead of
+     a new tab. Touch taps are handled by the carousel (tap = pause,
+     double-tap = play) and arrive here already defaultPrevented. */
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const card = e.target.closest('.work-card[data-player]');
+    if (card && openPlayer(card)) e.preventDefault();
+  });
+}
+
+
+/* =====================================================
    SHOWREEL
    ===================================================== */
 
@@ -886,6 +1286,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initLondonClock();
   initMobileNav();
   initShowreel();
+  initPlayer();
 
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
@@ -911,8 +1312,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderFaq(site.faq ?? []);
   renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
 
-  populateWorkCarousel(projects.short ?? [], 'short-track', 'short', 32);
-  populateWorkCarousel(projects.long  ?? [], 'long-track',  'long',  68);
+  /* Titles / thumbnails from YouTube first, then build the carousels
+     (the carousels clone cards, so they need final data up front) */
+  enrichProjects(projects).then(p => {
+    populateWorkCarousel(p.short, 'short-track', 'short', 32);
+    populateWorkCarousel(p.long,  'long-track',  'long',  68);
+  });
   initClients(clientConfig);
   initPlayhead();
   initScrollFade(); /* after rendering, so generated panels fade in too */
