@@ -495,6 +495,16 @@ function cleanTitle(title) {
     .trim();
 }
 
+/* New random order on every page load (Fisher–Yates; returns a copy) */
+function shuffle(list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /* Entries with no video link are skipped entirely (not shown as cards) */
 const hasLink = p => typeof p?.link === 'string' && p.link.trim() !== '';
 
@@ -1644,8 +1654,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* Titles / thumbnails from YouTube first, then build the carousels
      (the carousels clone cards, so they need final data up front) */
   enrichProjects(projects).then(p => {
-    populateWorkCarousel(p.short, 'short-track', 'short', CAROUSEL_BASE_SPEED);
-    populateWorkCarousel(p.long,  'long-track',  'long',  CAROUSEL_BASE_SPEED);
+    populateWorkCarousel(shuffle(p.short), 'short-track', 'short', CAROUSEL_BASE_SPEED);
+    populateWorkCarousel(shuffle(p.long),  'long-track',  'long',  CAROUSEL_BASE_SPEED);
   });
   initClients(clientConfig);
   initPlayhead();
