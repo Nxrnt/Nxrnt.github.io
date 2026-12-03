@@ -1059,27 +1059,43 @@ img {
   padding: 0 1.5rem;
 }
 
-/* Compact card: small avatar, name and subs stacked beside it.
-   Fixed width so every creator takes the same space; long names get "…" */
+/* Compact card: small avatar, name and subs stacked beside it, in a faint
+   box (same look as the panels, quieter). Fixed width so every creator
+   takes the same space; long names end in "…" */
 .client-card {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
   text-decoration: none;
   color: var(--bone);
   flex-shrink: 0;
-  width: 160px;
-  transition: transform 0.2s;
+  box-sizing: border-box;
+  width: 132px;
+  height: 40px;
+  padding: 0 0.5rem 0 0; /* avatar sits flush on the left edge */
+  overflow: hidden; /* clips the avatar to the card's rounded corners */
+  background: rgba(31, 29, 34, 0.55); /* --grey-800, see-through */
+  border: 1px solid rgba(58, 54, 63, 0.6); /* --grey-600, fainter */
+  border-radius: var(--radius);
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 .client-card:hover {
   transform: translateY(-2px);
+  border-color: rgba(240, 160, 48, 0.35);
+  box-shadow: 0 0 14px rgba(240, 160, 48, 0.08);
 }
 
 .client-text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* Tighter spacing between the small creator boxes */
+#clientTrack {
+  gap: 0.6rem;
 }
 
 .client-text > span {
@@ -1094,12 +1110,13 @@ img {
   border-radius: 6px;
 }
 
+/* Full-height square on the card's left side */
 .client-pfp {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
+  align-self: stretch;
+  aspect-ratio: 1;
+  height: 100%;
   background: var(--grey-800);
-  border: 1px solid var(--grey-600);
+  border-right: 1px solid rgba(58, 54, 63, 0.6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1109,8 +1126,7 @@ img {
 }
 
 .client-card:hover .client-pfp {
-  border-color: var(--gold);
-  box-shadow: 0 0 14px rgba(240, 160, 48, 0.25);
+  border-color: rgba(240, 160, 48, 0.35);
 }
 
 .client-pfp img {
@@ -1121,7 +1137,7 @@ img {
 
 .client-pfp-placeholder {
   font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.62rem;
   font-weight: 600;
   color: var(--ash);
   text-align: center;
@@ -1138,7 +1154,7 @@ img {
 }
 
 .client-name {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--bone);
   line-height: 1.25;
@@ -1146,7 +1162,8 @@ img {
 
 .client-subs {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
+  line-height: 1.3;
   color: var(--ash);
 }
 
@@ -1160,11 +1177,12 @@ img {
 
   .client-card:hover {
     transform: none;
+    border-color: rgba(58, 54, 63, 0.6);
+    box-shadow: none;
   }
 
   .client-card:hover .client-pfp {
-    border-color: var(--grey-600);
-    box-shadow: none;
+    border-color: rgba(58, 54, 63, 0.6);
   }
 }
 

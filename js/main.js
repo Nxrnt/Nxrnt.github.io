@@ -218,6 +218,7 @@ function startCarousel(track, origCount, speed = 55) {
   let last   = null;
   let paused = false;
   let halfW  = 0;
+  let wheelPending = 0; /* wheel distance not yet scrolled; eased out in tick() */
 
   function measure() {
     /* offsetLeft of first clone = exact pixel distance for a seamless reset.
@@ -233,6 +234,15 @@ function startCarousel(track, origCount, speed = 55) {
         if (pos >= halfW) pos -= halfW;
         track.style.transform = `translateX(${-pos}px)`;
       }
+    }
+    /* Smooth wheel scrolling: cover a share of the remaining distance each
+       frame (ease-out, ~90 ms time constant, frame-rate independent) */
+    if (wheelPending && last !== null) {
+      const step = Math.abs(wheelPending) < 0.5
+        ? wheelPending
+        : wheelPending * (1 - Math.exp(-(ts - last) / 90));
+      wheelPending -= step;
+      moveBy(step);
     }
     last = ts;
     requestAnimationFrame(tick);
@@ -279,12 +289,21 @@ function startCarousel(track, origCount, speed = 55) {
     track.style.transform = `translateX(${-pos}px)`;
   };
 
+  /* Mouse cursor over the carousel: the scroll wheel scrolls the carousel
+     instead of the page (wheel down → move right). Sideways swipes and
+     Shift+wheel work too. Touch screens never get here: they don't fire wheel. */
   track.addEventListener('wheel', e => {
     if (!stopped()) return;
-    const dx = e.shiftKey ? (e.deltaX || e.deltaY) : e.deltaX;
-    if (!dx || (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return; /* vertical: let the page scroll */
+    /* Firefox can report lines or pages instead of pixels */
+    const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? track.clientWidth : 1;
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    const dx = (sideways ? e.deltaX : e.deltaY) * unit;
+    if (!dx) return;
+    if (!sideways && !hoverPaused && !e.shiftKey) return; /* vertical wheel only while the mouse is over it */
     e.preventDefault();
-    moveBy(dx);
+    /* Animated (eased in tick) unless the visitor prefers reduced motion */
+    if (reduced.matches) moveBy(dx);
+    else wheelPending += dx;
   }, { passive: false });
 
   const DRAG_THRESHOLD = 6;
@@ -294,6 +313,7 @@ function startCarousel(track, origCount, speed = 55) {
   track.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse') holdTouch(); /* finger down = pause, so it can be swiped */
     if (!stopped() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    wheelPending = 0; /* grabbing it stops any wheel glide */
     drag = { id: e.pointerId, x: e.clientX, last: e.clientX, moving: false };
   });
   track.addEventListener('pointermove', e => {
