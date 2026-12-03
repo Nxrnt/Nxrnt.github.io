@@ -1,6 +1,6 @@
 {
   "notice": {
-    "active": true,
+    "active": false,
     "label": "WIP",
     "text": "Work in progress: new edits added regularly."
   },
@@ -129,7 +129,7 @@
       },
       {
         "heading": "Cookies and storage",
-        "text": "This site doesn't set cookies. Your browser remembers if you close the work-in-progress notice or sale banner, only until you close the tab."
+        "text": "This site doesn't set cookies. If you close the sale banner, your browser remembers that only until you close the tab."
       },
       {
         "heading": "Your rights",

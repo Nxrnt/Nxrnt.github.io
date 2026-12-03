@@ -179,11 +179,10 @@ function makeClientCard(client) {
 /* rAF-based seamless scroll — no CSS animation */
 function startCarousel(track, origCount, speed = 55) {
   const SPEED = speed; // px per second at 1×
-  /* Speed multiplier from the header buttons (may be set before this runs) */
-  const multiplier = () => {
-    const m = Number(track.dataset.speed);
-    return Number.isFinite(m) && track.dataset.speed !== '' && track.dataset.speed != null ? m : 1;
-  };
+  /* Reduced motion: carousels never move on their own (can still be dragged) */
+  const reduced    = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /* Header pause button sets data-paused (reduced motion starts it paused) */
+  const multiplier = () => (track.dataset.paused === 'true' ? 0 : 1);
   let pos    = 0;
   let last   = null;
   let paused = false;
@@ -214,64 +213,33 @@ function startCarousel(track, origCount, speed = 55) {
   /* Mouse: hover pauses, as before. pointerType check stops touch
      screens' emulated hover from pausing the track on every tap. */
   let hoverPaused = false;
-  let tapPaused   = false;
-  const sync = () => { paused = hoverPaused || tapPaused; };
+  const sync = () => { paused = hoverPaused || touchPaused || focusPaused; };
   track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hoverPaused = true;  sync(); } });
   track.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hoverPaused = false; sync(); } });
 
-  /* Touch / pen:
-     - tap a card          → pause (card is highlighted)
-     - tap the same card   → unpause
-     - tap a different one → stay paused, highlight moves
-     - double-tap a card   → open its link                         */
-  const DOUBLE_TAP_MS = 350;
-  let lastPointer = 'mouse';
-  let selected    = null;
-  let lastTap     = { card: null, time: 0, before: null };
+  /* Keyboard: pause while focus is inside the carousel (WCAG 2.2.2) */
+  let focusPaused = false;
+  track.addEventListener('focusin',  () => { focusPaused = true;  sync(); });
+  track.addEventListener('focusout', e => {
+    if (!track.contains(e.relatedTarget)) { focusPaused = false; sync(); }
+  });
 
-  const select = card => {
-    if (selected) selected.classList.remove('is-selected');
-    selected = card;
-    if (card) card.classList.add('is-selected');
+  /* Touch / pen: a tap opens the card like a click (handled by the player's
+     click listener). A finger on the carousel pauses it, and it starts
+     again shortly after the finger lifts. */
+  let touchPaused = false;
+  let touchResume = null;
+  const holdTouch = () => {
+    clearTimeout(touchResume);
+    touchPaused = true;
+    sync();
+  };
+  const releaseTouch = () => {
+    clearTimeout(touchResume);
+    touchResume = setTimeout(() => { touchPaused = false; sync(); }, 1200);
   };
 
-  track.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; });
-  track.addEventListener('keydown', () => { lastPointer = 'mouse'; }); /* Enter = normal click */
-
-  track.addEventListener('click', e => {
-    if (lastPointer === 'mouse') return; /* mouse clicks open links normally */
-    const card = e.target.closest('.work-card, .client-card');
-    if (!card) return;
-    e.preventDefault();
-
-    const now = Date.now();
-    if (lastTap.card === card && now - lastTap.time < DOUBLE_TAP_MS) {
-      /* Double-tap: undo the first tap's pause/unpause, then open */
-      tapPaused = lastTap.before.paused;
-      select(lastTap.before.selected);
-      sync();
-      lastTap = { card: null, time: 0, before: null };
-      if (!openPlayer(card) && card.href) window.open(card.href, '_blank', 'noopener');
-      return;
-    }
-
-    lastTap = { card, time: now, before: { paused: tapPaused, selected } };
-    if (tapPaused && selected === card) {
-      tapPaused = false;
-      select(null);
-    } else {
-      tapPaused = true;
-      select(card);
-    }
-    sync();
-  });
-
-  /* Tap anywhere outside the carousel to let it run again */
-  document.addEventListener('click', e => {
-    if (tapPaused && !track.contains(e.target)) { tapPaused = false; select(null); sync(); }
-  });
-
-  /* ---- Manual scrolling while paused (hover, tap, or speed ❚❚) ----
+  /* ---- Manual scrolling while paused (hover, keyboard focus, tap or Pause button) ----
      Trackpad sideways swipe / Shift+wheel, mouse drag, or finger swipe. */
   const stopped = () => paused || multiplier() === 0;
   const moveBy  = dx => {
@@ -293,6 +261,7 @@ function startCarousel(track, origCount, speed = 55) {
   let suppressClick = false;
 
   track.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') holdTouch(); /* finger down = pause, so it can be swiped */
     if (!stopped() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     drag = { id: e.pointerId, x: e.clientX, last: e.clientX, moving: false };
   });
@@ -308,6 +277,7 @@ function startCarousel(track, origCount, speed = 55) {
     drag.last = e.clientX;
   });
   const endDrag = e => {
+    if (e.pointerType !== 'mouse') releaseTouch();
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.moving) {
       suppressClick = true; /* the click that follows a drag isn't a tap */
@@ -319,7 +289,7 @@ function startCarousel(track, origCount, speed = 55) {
   track.addEventListener('pointerup', endDrag);
   track.addEventListener('pointercancel', endDrag);
 
-  /* Capture phase: runs before the tap logic and the player's click handler */
+  /* Capture phase: runs before the player's click handler */
   track.addEventListener('click', e => {
     if (!suppressClick) return;
     e.preventDefault();
@@ -402,36 +372,31 @@ async function initClients(clientConfig) {
 }
 
 
-/* =====================================================
-   CAROUSEL SPEED BUTTONS (0.5× · 1× · 2× · 3×)
-   ===================================================== */
-
-/* 1× speed for every carousel, in px per second — change this one number */
+/* Speed for every carousel, in px per second — change this one number */
 const CAROUSEL_BASE_SPEED = 80;
-/* 0 = paused (WCAG 2.2.2). Reduced motion starts every carousel on 0. */
-const CAROUSEL_SPEEDS = [0, 0.5, 1, 2, 3];
 
-function initSpeedControls() {
+/* Pause / play button in each carousel header (WCAG 2.2.2).
+   Reduced motion: carousels start paused; the button shows Play. */
+function initCarouselPause() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('.speed-ctl[data-track]').forEach(ctl => {
-    const track = document.getElementById(ctl.dataset.track);
+  document.querySelectorAll('.carousel-pause[data-track]').forEach(btn => {
+    const track = document.getElementById(btn.dataset.track);
     if (!track) return;
-    ctl.innerHTML = '';
-    if (reduced && track.dataset.speed == null) track.dataset.speed = '0';
+    const name = (btn.getAttribute('aria-label') || '').replace(/^Pause /, '');
+    if (reduced) track.dataset.paused = 'true';
 
-    const buttons = CAROUSEL_SPEEDS.map(m => {
-      const btn = el('button', 'speed-btn', m === 0 ? '❚❚' : `${m}×`);
-      btn.type = 'button';
-      btn.setAttribute('aria-label', m === 0 ? 'Pause carousel' : `${m}× speed`);
-      btn.addEventListener('click', () => {
-        track.dataset.speed = String(m);
-        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-      });
-      return btn;
+    const render = () => {
+      const paused = track.dataset.paused === 'true';
+      btn.textContent = paused ? '▶ Play' : '❚❚ Pause';
+      btn.setAttribute('aria-label', `${paused ? 'Play' : 'Pause'} ${name}`);
+      btn.setAttribute('aria-pressed', String(paused));
+    };
+    btn.addEventListener('click', () => {
+      track.dataset.paused = track.dataset.paused === 'true' ? 'false' : 'true';
+      render();
     });
-    const current = track.dataset.speed != null ? Number(track.dataset.speed) : 1;
-    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(CAROUSEL_SPEEDS[i] === current)));
-    ctl.append(...buttons);
+    render();
+    btn.hidden = false;
   });
 }
 
@@ -1468,9 +1433,8 @@ function initPlayer() {
     }
   });
 
-  /* Mouse / keyboard: clicking a playable card opens the player instead of
-     a new tab. Touch taps are handled by the carousel (tap = pause,
-     double-tap = play) and arrive here already defaultPrevented. */
+  /* Click or tap on a playable card opens the player instead of a new tab.
+     Clicks that end a carousel drag arrive here already defaultPrevented. */
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const card = e.target.closest('.work-card[data-player]');
@@ -1660,8 +1624,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   initMobileNav();
   initShowreel();
   initPlayer();
-  initSpeedControls();
   initSectionTracking();
+  initCarouselPause();
 
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
