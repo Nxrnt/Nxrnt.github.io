@@ -890,6 +890,46 @@ img {
   display: block;
 }
 
+/* Preview clip over the thumbnail: hidden until it's actually playing,
+   then fades in. Clicks pass through to the card (opens the player). */
+.card-thumb video.card-preview {
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.card-thumb video.card-preview.is-playing {
+  opacity: 1;
+}
+
+/* YouTube preview embed, same fade. Slightly oversized so the player's
+   edges stay hidden; clicks still pass through to the card. */
+.card-preview-yt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  background: var(--black);
+}
+
+.card-preview-yt.is-playing {
+  opacity: 1;
+}
+
+.card-preview-yt iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transform: translate(-50%, -50%) scale(1.06);
+  pointer-events: none;
+}
+
 .card-thumb-placeholder {
   position: absolute;
   inset: 0;
@@ -924,7 +964,7 @@ img {
 }
 
 .card-tag--short {
-  --tag-color: var(--pink);
+  --tag-color: var(--gold);
 }
 
 .card-tag--long {
@@ -938,6 +978,11 @@ img {
 /* Extra tag from "badge" in projects.json (e.g. TRIAL) */
 .card-tag--badge {
   --tag-color: var(--olive);
+}
+
+/* "badge": "Trial" */
+.card-tag--trial {
+  --tag-color: var(--pink);
 }
 
 /* Creator · views on the left, tag pushed to the right */

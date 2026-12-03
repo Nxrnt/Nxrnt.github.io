@@ -646,6 +646,29 @@ function makeWorkCard(project, type) {
     thumb.appendChild(ph);
   }
 
+  /* Hover / centred preview, first match wins:
+       1. "preview" in projects.json: a short muted clip (<video>, fastest)
+       2. the link itself when it's a direct video file
+       3. a YouTube link: the video plays muted in a small YouTube embed
+     Attributes (not properties) so the carousel's cloneNode copies them.
+     Nothing loads until it first plays (preload="none", no src yet). */
+  const previewSrc = project.preview || (isDirectVideo(project.link) ? project.link : null);
+  const previewYt  = !previewSrc && project.link ? parseYouTubeVideoId(project.link) : null;
+  if (previewYt) {
+    el.dataset.previewYt = previewYt;
+    el.classList.add('has-preview');
+  } else if (previewSrc) {
+    const pv = document.createElement('video');
+    pv.className = 'card-preview';
+    pv.dataset.src = previewSrc;
+    for (const attr of ['muted', 'loop', 'playsinline']) pv.setAttribute(attr, '');
+    pv.setAttribute('preload', 'none');
+    pv.setAttribute('aria-hidden', 'true');
+    pv.tabIndex = -1;
+    thumb.appendChild(pv);
+    el.classList.add('has-preview');
+  }
+
   const info = document.createElement('div');
   info.className = 'card-info';
 
@@ -664,11 +687,12 @@ function makeWorkCard(project, type) {
 
   meta.append(creator);
   /* Optional extra tag from projects.json, e.g. "badge": "Trial".
-     "Promo" keeps the gold it had as a format tag; others are olive. */
+     "Promo" is gold, "Trial" is pink; any other badge is olive. */
   if (project.badge) {
     const badge       = document.createElement('span');
-    const isPromo     = /^promo$/i.test(String(project.badge).trim());
-    badge.className   = `card-tag ${isPromo ? 'card-tag--promo' : 'card-tag--badge'}`;
+    const word        = String(project.badge).trim().toLowerCase();
+    const badgeClass  = { promo: 'card-tag--promo', trial: 'card-tag--trial' }[word] || 'card-tag--badge';
+    badge.className   = `card-tag ${badgeClass}`;
     badge.textContent = project.badge;
     meta.append(badge);
   }
@@ -690,6 +714,165 @@ function makeWorkCard(project, type) {
 
   el.append(thumb, info);
   return el;
+}
+
+/* =====================================================
+   CARD PREVIEWS — muted clip over the thumbnail
+   Mouse: plays while hovered, pauses and rewinds on leave.
+   Touch: plays the preview card nearest the middle of the screen.
+   Off with reduced motion. Clicks still go to the card (the video has
+   pointer-events: none), so the player opens as before.
+   ===================================================== */
+
+const previews = {
+  enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  touch:   window.matchMedia('(hover: none)').matches,
+  current: null,       /* the card whose preview is playing */
+  visible: new Set(),  /* touch: preview cards at least partly on screen */
+  io:      null,
+  timer:   null,
+};
+
+/* YouTube preview: a muted, chrome-free embed made fresh each time (so
+   "reset" is just removing it). Shown once it's been playing briefly, which
+   skips YouTube's title overlay at the start. */
+function startYouTubePreview(card) {
+  const thumb = card.querySelector('.card-thumb');
+  if (!thumb) return;
+  const box = document.createElement('div');
+  box.className = 'card-preview card-preview-yt';
+  box.setAttribute('aria-hidden', 'true');
+  const mount = document.createElement('div');
+  box.appendChild(mount);
+  thumb.appendChild(box);
+
+  loadYouTubeApi().then(() => {
+    if (previews.current !== card) { box.remove(); return; } /* moved on while loading */
+    let revealTimer = null;
+    const player = new YT.Player(mount, {
+      videoId: card.dataset.previewYt,
+      host: 'https://www.youtube-nocookie.com',
+      playerVars: {
+        autoplay: 1, mute: 1, controls: 0, disablekb: 1, fs: 0, rel: 0,
+        playsinline: 1, iv_load_policy: 3, modestbranding: 1,
+      },
+      events: {
+        onReady: e => { e.target.mute(); e.target.playVideo(); },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING && !revealTimer) {
+            revealTimer = setTimeout(() => {
+              if (previews.current === card) box.classList.add('is-playing');
+            }, 600);
+          }
+          if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(0, true); e.target.playVideo(); } /* loop */
+        },
+      },
+    });
+    box._stop = () => { clearTimeout(revealTimer); try { player.destroy(); } catch {} };
+  }).catch(() => box.remove()); /* API blocked: the thumbnail stays */
+}
+
+function startPreview(card) {
+  if (previews.current === card) return;
+  stopPreview();
+  if (!card) return;
+  if (card.dataset.previewYt) {
+    previews.current = card;
+    startYouTubePreview(card);
+    return;
+  }
+  const video = card.querySelector('video.card-preview');
+  if (!video) return;
+  previews.current = card;
+  if (!video.getAttribute('src')) video.src = video.dataset.src;
+  /* Show only once frames arrive, so the thumbnail never flashes black */
+  video.addEventListener('playing', () => {
+    if (previews.current === card) video.classList.add('is-playing');
+  }, { once: true });
+  video.play().catch(() => {}); /* blocked or failed: the thumbnail stays */
+}
+
+function stopPreview() {
+  const card = previews.current;
+  previews.current = null;
+  if (!card) return;
+  card.querySelectorAll('.card-preview-yt').forEach(box => { box._stop?.(); box.remove(); });
+  const video = card.querySelector('video.card-preview');
+  if (!video) return;
+  video.pause();
+  video.classList.remove('is-playing');
+  try { video.currentTime = 0; } catch {}
+}
+
+/* Touch: of the preview cards on screen, the one whose centre is nearest
+   the viewport's centre */
+function pickCentredPreview() {
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  let best = null;
+  let bestDist = Infinity;
+  for (const card of previews.visible) {
+    const r = card.getBoundingClientRect();
+    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
+    if (d < bestDist) { bestDist = d; best = card; }
+  }
+  if (best) startPreview(best);
+  else stopPreview();
+}
+
+/* Called once per carousel after its cards (and clones) are in place */
+function observePreviews(track) {
+  if (!previews.enabled || !previews.touch) return;
+  if (!previews.io) {
+    previews.io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.isIntersecting) previews.visible.add(e.target);
+        else previews.visible.delete(e.target);
+      }
+      pickCentredPreview();
+      /* Carousels keep moving without crossing thresholds, so re-check
+         on a timer while any preview card is on screen */
+      if (previews.visible.size && !previews.timer) {
+        previews.timer = setInterval(pickCentredPreview, 500);
+      } else if (!previews.visible.size && previews.timer) {
+        clearInterval(previews.timer);
+        previews.timer = null;
+      }
+    }, { threshold: [0, 0.5, 1] });
+  }
+  track.querySelectorAll('.work-card.has-preview').forEach(card => previews.io.observe(card));
+}
+
+function initCardPreviews() {
+  if (!previews.enabled) return;
+
+  /* Mouse hover, delegated so carousel clones work too */
+  /* Short delay so sweeping the mouse across a row doesn't load an
+     embed for every card it passes */
+  if (!previews.touch) {
+    let hoverCard  = null;
+    let hoverTimer = null;
+    document.addEventListener('pointerover', e => {
+      if (e.pointerType !== 'mouse') return;
+      const card = e.target.closest?.('.work-card.has-preview');
+      if (!card || card === hoverCard) return;
+      hoverCard = card;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => startPreview(card), 200);
+    });
+    document.addEventListener('pointerout', e => {
+      if (!hoverCard || !hoverCard.contains(e.target) || hoverCard.contains(e.relatedTarget)) return;
+      clearTimeout(hoverTimer);
+      if (previews.current === hoverCard) stopPreview();
+      hoverCard = null;
+    });
+  }
+
+  /* Background tab: stop, and let the touch picker restart it on return */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopPreview();
+    else if (previews.touch) pickCentredPreview();
+  });
 }
 
 function populateWorkCarousel(projects, trackId, type, speed = 55) {
@@ -716,6 +899,7 @@ function populateWorkCarousel(projects, trackId, type, speed = 55) {
        looping copies (which put the same card on screen twice) */
     if (oneSetW <= wrapW) {
       track.classList.add('is-static');
+      observePreviews(track);
       return;
     }
     const reps    = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
@@ -727,6 +911,7 @@ function populateWorkCarousel(projects, trackId, type, speed = 55) {
     const origCount = track.children.length;
     Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
     startCarousel(track, origCount, speed);
+    observePreviews(track);
   });
 }
 
@@ -1382,6 +1567,7 @@ function openPlayer(card) {
 
   const { player, src, format, title } = card.dataset;
   trackEvent('Project card click', { title: title || src, format });
+  stopPreview(); /* card previews stay quiet while the player is open */
   closePlayerMedia();
   els.dialog.classList.toggle('player--short',  format === 'short');
   els.dialog.classList.toggle('player--square', format === 'square');
@@ -1431,6 +1617,7 @@ function initPlayer() {
   els.dialog.addEventListener('close', () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     closePlayerMedia();
+    if (previews.touch) pickCentredPreview(); /* resume the centred preview */
   });
   document.getElementById('player-close')?.addEventListener('click', () => els.dialog.close());
 
@@ -1678,6 +1865,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initMobileNav();
   initShowreel();
   initPlayer();
+  initCardPreviews();
   initSectionTracking();
   initSectionViews();
   initCarouselPause();

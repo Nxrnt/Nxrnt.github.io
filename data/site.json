@@ -126,7 +126,7 @@
       },
       {
         "heading": "Other services this site uses",
-        "text": "Video thumbnails, titles and view counts load from YouTube (Google), and videos play through YouTube when you click one. Fonts load from Google Fonts. The site is hosted on GitHub Pages and delivered through Cloudflare. These services receive your IP address when your browser loads from them, under their own privacy policies."
+        "text": "Video thumbnails, titles and view counts load from YouTube (Google), and videos play through YouTube when you click one or when a muted preview plays (when you hover over a project, or as it passes the middle of the screen on a phone). Fonts load from Google Fonts. The site is hosted on GitHub Pages and delivered through Cloudflare. These services receive your IP address when your browser loads from them, under their own privacy policies."
       },
       {
         "heading": "Cookies and storage",
