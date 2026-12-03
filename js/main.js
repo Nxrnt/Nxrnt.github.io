@@ -18,8 +18,54 @@ function getApiKey() {
    just pause a carousel, or clicks that mute).
    ===================================================== */
 
+/* Umami's script loads deferred, so events fired before it's ready
+   (e.g. the first section view on load) are queued and sent once it is. */
+const pendingEvents = [];
+let flushTimer = null;
+
 function trackEvent(event, data) {
-  try { window.umami?.track(event, data); } catch {}
+  if (window.umami?.track) {
+    try { window.umami.track(event, data); } catch {}
+    return;
+  }
+  pendingEvents.push([event, data]);
+  if (flushTimer) return;
+  let tries = 0;
+  flushTimer = setInterval(() => {
+    tries++;
+    if (window.umami?.track) {
+      pendingEvents.splice(0).forEach(([e, d]) => { try { window.umami.track(e, d); } catch {} });
+    }
+    if (window.umami?.track || tries > 40) { /* give up after ~20s (e.g. blocked) */
+      clearInterval(flushTimer);
+      flushTimer = null;
+    }
+  }, 500);
+}
+
+/* "Section view": a one-page site only ever logs "/" as a page, so each
+   section reports once per visit when it reaches the middle of the screen.
+   Gives a scroll funnel: intro → work → about → details → contact → footer. */
+function initSectionViews() {
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new Set();
+  const report = (entries, obs) => {
+    entries.forEach(e => {
+      const section = e.target.dataset.section;
+      if (!e.isIntersecting || seen.has(section)) return;
+      seen.add(section);
+      obs.unobserve(e.target);
+      trackEvent('Section view', { section });
+    });
+  };
+
+  /* Sections: when they cross the middle 20% of the screen */
+  const middle = new IntersectionObserver(report, { rootMargin: '-40% 0px -40% 0px' });
+  document.querySelectorAll('section[data-section]').forEach(el => middle.observe(el));
+
+  /* Footer can't reach the middle (it's the bottom of the page): half visible counts */
+  const bottom = new IntersectionObserver(report, { threshold: 0.5 });
+  document.querySelectorAll('footer[data-section]').forEach(el => bottom.observe(el));
 }
 
 /* "Section click": every click on something interactive, tagged with the
@@ -1625,6 +1671,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initShowreel();
   initPlayer();
   initSectionTracking();
+  initSectionViews();
   initCarouselPause();
 
   const year = document.getElementById('footer-year');
