@@ -984,23 +984,13 @@ img {
 /* =====================
    CLIENT CAROUSEL
    ===================== */
-/* Slim strip under the hero: [WORKED WITH] [scrolling row] [pause].
+/* Slim strip under the hero: [WORKED WITH] [scrolling row].
    Kept short so it doesn't push the work down. */
 .clients-strip {
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 0.6rem 1rem;
-}
-
-.clients-label {
-  flex-shrink: 0;
-  margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ash);
 }
 
 /* Undo the full-bleed margins/padding the work carousels use */
@@ -1011,11 +1001,10 @@ img {
   padding: 0.35rem 0;
 }
 
-/* Mobile: label and pause share the top line, the row runs full width below */
+/* Mobile: label on its own line, the row runs full width below */
 @media (max-width: 640px) {
   .clients-strip {
     flex-wrap: wrap;
-    justify-content: space-between;
     row-gap: 0.4rem;
   }
 

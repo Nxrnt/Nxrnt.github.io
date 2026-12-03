@@ -214,6 +214,11 @@ function startCarousel(track, origCount, speed = 55) {
   const reduced    = window.matchMedia('(prefers-reduced-motion: reduce)');
   /* Header pause button sets data-paused (reduced motion starts it paused) */
   const multiplier = () => (track.dataset.paused === 'true' ? 0 : 1);
+  /* Carousels with a Pause button get their reduced-motion pause from
+     initCarouselPause(). One without (the clients strip) is paused here. */
+  if (reduced.matches && !document.querySelector(`.carousel-pause[data-track="${track.id}"]`)) {
+    track.dataset.paused = 'true';
+  }
   let pos    = 0;
   let last   = null;
   let paused = false;
