@@ -738,6 +738,37 @@ img {
   margin-bottom: 0;
 }
 
+/* Divider between the short form and long form rows. The row above already
+   has bottom padding (carousel-wrap), so its own margin is trimmed. */
+.work-carousel-section:has(+ .work-carousel-section) {
+  margin-bottom: 0.25rem;
+}
+
+.work-carousel-section + .work-carousel-section {
+  border-top: 1px solid var(--grey-600);
+  padding-top: 1.25rem;
+}
+
+.work-intro {
+  margin: -0.5rem 0 1.5rem;
+  color: var(--ash);
+  max-width: 75ch; /* fits the whole sentence on one line on desktop */
+  text-wrap: pretty; /* if it does wrap (phones), never leave one word alone */
+}
+
+/* One hint at a time: mouse + motion → hover; mouse + reduced motion
+   (no previews) → click; touch screens → tap */
+.work-hint { display: none; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-hint--hover { display: inline; }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .work-hint--click { display: inline; }
+}
+@media (hover: none) {
+  .work-hint--touch { display: inline; }
+}
+
 .work-carousel-label {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.65rem;

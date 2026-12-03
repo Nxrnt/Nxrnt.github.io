@@ -553,6 +553,39 @@ function shuffle(list) {
   return out;
 }
 
+/* Random order where no creator appears twice in a row (when the mix allows
+   it). Each step picks a random item whose creator differs from the last
+   one, unless one creator has over half of what's left: then it must go
+   now, or it couldn't be spread out later. Cards with no creator never
+   clash. The carousel loops, so the last/first pair is checked too. */
+function shuffleSpread(list, keyOf) {
+  const key  = item => (keyOf(item) || '').trim().toLowerCase() || Symbol();
+  const left = shuffle(list).map(item => ({ item, k: key(item) }));
+  const out  = [];
+  while (left.length) {
+    const lastK  = out.length ? out[out.length - 1].k : null;
+    const counts = new Map();
+    left.forEach(x => counts.set(x.k, (counts.get(x.k) || 0) + 1));
+    const [bigK, bigN] = [...counts].sort((a, b) => b[1] - a[1])[0];
+    let i = (bigN * 2 > left.length && bigK !== lastK)
+      ? left.findIndex(x => x.k === bigK)
+      : left.findIndex(x => x.k !== lastK); /* left is shuffled, so this is random */
+    if (i < 0) i = 0; /* can't avoid it: only one creator left */
+    out.push(left.splice(i, 1)[0]);
+  }
+  /* Loop seam: if last and first match, move the first card to a gap it fits */
+  if (out.length > 2 && out[0].k === out[out.length - 1].k) {
+    const first = out[0];
+    for (let i = 2; i < out.length; i++) {
+      if (out[i - 1].k !== first.k && out[i].k !== first.k && out[1].k !== out[out.length - 1].k) {
+        out.splice(i - 1, 0, out.shift()); /* i - 1: indices drop by one after shift() */
+        break;
+      }
+    }
+  }
+  return out.map(x => x.item);
+}
+
 /* Entries with no video link are skipped entirely (not shown as cards) */
 const hasLink = p => typeof p?.link === 'string' && p.link.trim() !== '';
 
@@ -1904,8 +1937,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* Titles / thumbnails from YouTube first, then build the carousels
      (the carousels clone cards, so they need final data up front) */
   enrichProjects(projects).then(p => {
-    populateWorkCarousel(shuffle(p.short), 'short-track', 'short', CAROUSEL_BASE_SPEED);
-    populateWorkCarousel(shuffle(p.long),  'long-track',  'long',  CAROUSEL_BASE_SPEED);
+    const byCreator = card => card.creator;
+    populateWorkCarousel(shuffleSpread(p.short, byCreator), 'short-track', 'short', CAROUSEL_BASE_SPEED);
+    populateWorkCarousel(shuffleSpread(p.long,  byCreator), 'long-track',  'long',  CAROUSEL_BASE_SPEED);
   });
   initClients(clientConfig);
   initPlayhead();
