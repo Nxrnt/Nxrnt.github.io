@@ -454,6 +454,27 @@ img {
   overflow: hidden;
 }
 
+.showreel-video,
+.showreel-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+/* Vertical (or any) video shown whole, centred */
+.showreel-video {
+  object-fit: contain;
+}
+
+/* Same video, zoomed + blurred, to fill the sides */
+.showreel-backdrop {
+  object-fit: cover;
+  filter: blur(28px) brightness(0.45) saturate(1.2);
+  transform: scale(1.15);
+}
+
 .showreel-scanlines {
   position: absolute;
   inset: 0;
@@ -463,18 +484,43 @@ img {
       rgba(0, 0, 0, 0.1) 2px,
       rgba(0, 0, 0, 0.1) 4px);
   pointer-events: none;
-  z-index: 0;
+  z-index: 2; /* above the video */
 }
 
-.showreel-status {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--ash);
-  position: relative;
-  z-index: 1;
-  text-align: center;
+/* Mute / unmute toggle, sits above the scanlines */
+.showreel-mute {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 11, 0.7);
+  border: 1px solid var(--grey-600);
+  border-radius: var(--radius);
+  color: var(--bone);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.showreel-mute:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.showreel-mute[aria-pressed="true"] {
+  color: var(--gold);
+}
+
+.showreel-mute svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
 }
 
 /* REC dot */
@@ -565,7 +611,7 @@ img {
   color: var(--ash);
   font-size: 1rem;
   line-height: 1.6;
-  max-width: 30ch;
+  max-width: none; /* the intro panel already limits the width */
 }
 
 /* =====================
@@ -926,7 +972,7 @@ img {
   color: var(--ash);
   font-size: 1rem;
   line-height: 1.7;
-  max-width: 60ch;
+  max-width: none;
 }
 
 .about-intro + .about-intro {
@@ -1271,7 +1317,7 @@ img {
   font-size: 0.9rem;
   line-height: 1.65;
   padding: 0 0 1rem;
-  max-width: 70ch;
+  max-width: none;
 }
 
 /* Testimonials */
@@ -1447,6 +1493,15 @@ a.testimonial-name:hover {
 @media (min-width: 1440px) {
   :root {
     --max-w: 1300px;
+  }
+
+  /* Body text uses 80% of its panel so lines don't run edge to edge */
+  .panel-body p {
+    max-width: 80%;
+  }
+
+  .testimonial p {
+    max-width: none;
   }
 }
 

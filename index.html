@@ -99,13 +99,18 @@
 					<div class="panel-bar">
 						<span class="panel-label">
 							<span class="rec-dot" aria-label="Recording indicator" role="img"></span>
-							SHOWREEL
+							SHOWREEL / IN PRODUCTION
 						</span>
 						<span class="panel-tc">TC 00:00:00:00</span>
 					</div>
-					<div class="showreel-placeholder" aria-label="Showreel in production">
+					<div class="showreel-placeholder">
+						<!-- Blurred copy fills the 16:9 frame behind a vertical video -->
+						<video class="showreel-backdrop" src="videos/showreel%20placeholder.mp4" autoplay muted loop
+							playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+						<video class="showreel-video" src="videos/showreel%20placeholder.mp4" autoplay muted loop
+							playsinline preload="auto" aria-label="Showreel preview"></video>
 						<div class="showreel-scanlines" aria-hidden="true"></div>
-						<p class="showreel-status">SHOWREEL / IN PRODUCTION</p>
+						<button type="button" class="showreel-mute" aria-label="Unmute showreel" aria-pressed="false" hidden></button>
 					</div>
 				</div>
 				<!-- END SHOWREEL -->

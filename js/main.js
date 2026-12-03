@@ -669,6 +669,70 @@ function initLondonClock() {
 
 
 /* =====================================================
+   SHOWREEL
+   ===================================================== */
+
+/* Mute toggle — muted by default (browsers block autoplay with sound).
+   Only the main video ever plays audio; the blurred backdrop stays muted. */
+const ICON_MUTED   = 'M3 9v6h4l5 5V4L7 9H3zm13.59 3L19 9.59 17.59 8.17 15.17 10.6 12.76 8.17 11.34 9.59 13.76 12l-2.42 2.41 1.42 1.42 2.41-2.42 2.42 2.42L19 14.41 16.59 12z';
+const ICON_UNMUTED = 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z';
+
+function initShowreelMute(video) {
+  const btn = document.querySelector('.showreel-mute');
+  if (!btn) return;
+
+  const svg  = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  svg.appendChild(path);
+  btn.appendChild(svg);
+
+  const render = () => {
+    const muted = video.muted;
+    path.setAttribute('d', muted ? ICON_MUTED : ICON_UNMUTED);
+    btn.setAttribute('aria-label', muted ? 'Unmute showreel' : 'Mute showreel');
+    btn.setAttribute('aria-pressed', String(!muted));
+  };
+
+  video.muted = true;
+  render();
+  btn.hidden = false;
+
+  btn.addEventListener('click', () => {
+    video.muted = !video.muted;
+    if (!video.muted && video.paused && video.autoplay) video.play().catch(() => {});
+  });
+  video.addEventListener('volumechange', render); /* stays right if native controls are used */
+}
+
+/* Keep the blurred backdrop in step with the main video, and respect
+   reduced motion by not autoplaying (controls shown instead). */
+function initShowreel() {
+  const main     = document.querySelector('.showreel-video');
+  const backdrop = document.querySelector('.showreel-backdrop');
+  if (!main) return;
+
+  initShowreelMute(main);
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    [main, backdrop].forEach(v => { if (v) { v.autoplay = false; v.pause(); } });
+    main.controls = true;
+    return;
+  }
+
+  if (!backdrop) return;
+  const sync = () => {
+    if (Math.abs(backdrop.currentTime - main.currentTime) > 0.15) backdrop.currentTime = main.currentTime;
+  };
+  main.addEventListener('play',   () => { sync(); backdrop.play().catch(() => {}); });
+  main.addEventListener('pause',  () => backdrop.pause());
+  main.addEventListener('seeked', sync);
+  setInterval(sync, 2000);
+}
+
+
+/* =====================================================
    SCROLL PLAYHEAD
    ===================================================== */
 
@@ -738,6 +802,7 @@ function initMobileNav() {
 document.addEventListener('DOMContentLoaded', async () => {
   initLondonClock();
   initMobileNav();
+  initShowreel();
 
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
