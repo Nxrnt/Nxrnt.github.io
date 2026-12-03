@@ -11,6 +11,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Daily rebuild so sub and view counts stay fresh (06:00 UTC)
+  schedule:
+    - cron: '0 6 * * *'
 
 permissions:
   contents: read
@@ -28,8 +31,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inject API key
-        run: echo "window.YT_CONFIG={apiKey:'${{ secrets.YT_API_KEY }}'};" > config.js
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Writes data/youtube.json. If the API fails it reuses the live site's
+      # last good copy; if anything is still missing it fails, which stops
+      # this job, so the deploy job never runs and the live site is untouched.
+      # The key stays in the build: it's no longer published in config.js.
+      - name: Fetch YouTube data
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: node scripts/fetch-youtube.mjs
 
       - name: Cache-bust CSS/JS with commit hash
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html

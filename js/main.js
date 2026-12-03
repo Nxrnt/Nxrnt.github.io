@@ -2,13 +2,12 @@
    EDITORNIXIE — main.js
    ===================================================== */
 
-/* API key is never hardcoded here.
-   Locally: copy config.example.js → config.js and add your key.
-   On GitHub: set a repository secret named YT_API_KEY — the deploy
-   workflow injects it into config.js at build time. */
-function getApiKey() {
-  return window.YT_CONFIG?.apiKey || '';
-}
+/* YouTube channel and video details (names, avatars, subs, titles, views)
+   come from data/youtube.json, written at deploy time by
+   scripts/fetch-youtube.mjs. The browser never calls the YouTube API.
+   That script never publishes blank data: if the API fails it keeps the
+   last good data or stops the build. Set once on load, in the init below. */
+let ytData = { channels: {}, videos: {} };
 
 
 /* =====================================================
@@ -101,49 +100,11 @@ function parseChannelUrl(url) {
   return null;
 }
 
-function formatSubs(n) {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M subs';
-  if (n >= 1_000)     return Math.round(n / 1_000) + 'K subs';
-  return n + ' subs';
-}
-
-/* One request per channel per page load, shared by clients + testimonials */
-const channelRequests = new Map();
-function fetchChannel(url) {
-  if (!channelRequests.has(url)) channelRequests.set(url, fetchChannelFromApi(url));
-  return channelRequests.get(url);
-}
-
-async function fetchChannelFromApi(url) {
-  const apiKey = getApiKey();
-  if (!apiKey) return null;
-
-  const parsed = parseChannelUrl(url);
-  if (!parsed) return null;
-
-  const endpoint =
-    `https://www.googleapis.com/youtube/v3/channels` +
-    `?part=snippet,statistics` +
-    `&${parsed.param}=${encodeURIComponent(parsed.value)}` +
-    `&key=${apiKey}`;
-
-  const res = await fetch(endpoint);
-  if (!res.ok) throw new Error(`API ${res.status}`);
-
-  const data = await res.json();
-  if (!data.items?.length) return null;
-
-  const ch     = data.items[0];
-  const thumbs = ch.snippet.thumbnails;
-  return {
-    name:   ch.snippet.title,
-    handle: ch.snippet.customUrl || url,
-    subs:   ch.statistics.hiddenSubscriberCount
-              ? null
-              : formatSubs(+ch.statistics.subscriberCount),
-    pfp:    (thumbs.medium || thumbs.default)?.url ?? null,
-    link:   url,
-  };
+/* Channel details from data/youtube.json, or null if it isn't there
+   (only happens locally, before scripts/fetch-youtube.mjs has been run) */
+function lookupChannel(url) {
+  const ch = ytData.channels?.[url];
+  return ch ? { ...ch, link: url } : null;
 }
 
 /* No client cache: channels are fetched fresh on every load so
@@ -164,7 +125,8 @@ const blankAvatarCheck = new Promise(resolve => {
   img.src     = BLANK_AVATAR;
 });
 
-/* Shown when there's no API key or a channel couldn't be fetched */
+/* Local development only: shown when data/youtube.json is missing. On the
+   live site the build guarantees every channel has real data. */
 function placeholderClient(url) {
   const parsed = parseChannelUrl(url);
   const name = parsed && parsed.param !== 'id' ? parsed.value.replace(/^@/, '') : 'YouTube channel';
@@ -394,27 +356,30 @@ async function initClients(clientConfig) {
 
   await blankAvatarCheck;
 
-  /* Split: strings are YouTube URLs to fetch; objects are manual entries (shown immediately) */
-  const youtubeUrls   = clientConfig.filter(c => typeof c === 'string');
-  const manualClients = clientConfig.filter(c => c && typeof c === 'object');
+  /* Entry formats in data/clients.json:
+       "https://youtube.com/@x"                    fetch name, pfp and subs
+       ["https://youtube.com/@x", "Name", "Line"]  same, but "Name" replaces the
+                                                   channel name and "Line" replaces
+                                                   the sub count (null = keep fetched)
+       { name, subs, pfp, link }                   manual entry, nothing fetched */
+  const entries = clientConfig.map(c => {
+    if (typeof c === 'string') return { url: c, name: null, line: null };
+    if (Array.isArray(c) && typeof c[0] === 'string') {
+      return { url: c[0], name: c[1] || null, line: c[2] || null };
+    }
+    return c && typeof c === 'object' ? { manual: c } : null;
+  }).filter(Boolean);
 
-  let youtubeClients = youtubeUrls.map(placeholderClient);
+  const withOverrides = (client, e) => ({
+    ...client,
+    name: e.name || client.name,
+    subs: e.line || client.subs,
+  });
 
-  if (youtubeUrls.length && getApiKey()) {
-    const status       = document.createElement('span');
-    status.className   = 'carousel-status';
-    status.textContent = 'Loading channels…';
-    track.appendChild(status);
-
-    const settled = await Promise.allSettled(youtubeUrls.map(fetchChannel));
-    youtubeClients = settled.map((r, i) => {
-      if (r.status === 'rejected') console.error('Client fetch failed:', youtubeUrls[i], r.reason);
-      return (r.status === 'fulfilled' && r.value) ? r.value : placeholderClient(youtubeUrls[i]);
-    });
-  }
-
-  /* Manual entries first (real images, no API needed), then YouTube-fetched */
-  populateCarousel([...manualClients, ...youtubeClients]);
+  /* Shown in the same order as data/clients.json */
+  populateCarousel(entries.map(e => e.manual
+    ? e.manual
+    : withOverrides(lookupChannel(e.url) || placeholderClient(e.url), e)));
 }
 
 
@@ -456,8 +421,10 @@ function initCarouselPause() {
      - thumb null  → YouTube's thumbnail (no API key needed)
      - title null  → the video's YouTube title
      - creator null → the uploading channel's name
-     - views null   → live view count (this one needs the API key)
-   (via oEmbed, so no API key needed — works locally too)
+     - views null   → the view count
+   Title, creator and views come from data/youtube.json (made at deploy
+   time). Locally without that file, title and creator use oEmbed and
+   views are left off.
    Anything filled in by hand always wins. For direct files (.mp4 etc.)
    with thumb null, the video's first frame is used as the thumbnail. */
 
@@ -477,10 +444,12 @@ function isDirectVideo(url) {
   return typeof url === 'string' && /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url);
 }
 
-/* Title + channel via YouTube oEmbed: public, no API key, no quota.
-   One request per video, all in parallel. */
+/* Title + channel via YouTube oEmbed (public, no key). Local fallback only,
+   for videos not in data/youtube.json: on the live site the build has
+   already filled in every video. */
 async function fetchVideoDetails(ids) {
   const out = {};
+  if (!ids.length) return out;
   await Promise.all(ids.map(async id => {
     try {
       const watch = `https://www.youtube.com/watch?v=${id}`;
@@ -493,42 +462,6 @@ async function fetchVideoDetails(ids) {
     }
   }));
   return out;
-}
-
-/* View counts need the Data API (oEmbed doesn't include them).
-   Up to 50 videos per request, 1 quota unit each. No key → no counts. */
-async function fetchVideoViews(ids) {
-  const apiKey = getApiKey();
-  const out    = {};
-  if (!apiKey || !ids.length) return out;
-
-  for (let i = 0; i < ids.length; i += 50) {
-    const batch = ids.slice(i, i + 50);
-    try {
-      const res = await fetch(
-        'https://www.googleapis.com/youtube/v3/videos?part=statistics' +
-        `&id=${batch.map(encodeURIComponent).join(',')}&key=${apiKey}`);
-      if (!res.ok) throw new Error(`API ${res.status}`);
-      const data = await res.json();
-      (data.items ?? []).forEach(v => {
-        const n = Number(v.statistics?.viewCount);
-        if (Number.isFinite(n)) out[v.id] = formatViews(n);
-      });
-    } catch (err) {
-      console.error('View count fetch failed:', err);
-    }
-  }
-  return out;
-}
-
-/* 950 → "950 views", 1234 → "1.2K views", 12345 → "12K views", 1234567 → "1.2M views" */
-function formatViews(n) {
-  const short = (value, unit) =>
-    (value < 10 ? (Math.floor(value * 10) / 10).toString() : Math.floor(value).toString()) + unit;
-  if (n >= 1e9) return short(n / 1e9, 'B') + ' views';
-  if (n >= 1e6) return short(n / 1e6, 'M') + ' views';
-  if (n >= 1e3) return short(n / 1e3, 'K') + ' views';
-  return `${n} ${n === 1 ? 'view' : 'views'}`;
 }
 
 /* Resolves true if the image loads and isn't YouTube's 120×90 "missing" placeholder */
@@ -562,10 +495,19 @@ function cleanTitle(title) {
     .trim();
 }
 
+/* Entries with no video link are skipped entirely (not shown as cards) */
+const hasLink = p => typeof p?.link === 'string' && p.link.trim() !== '';
+
 async function enrichProjects(projects) {
-  const all = [...(projects.short ?? []), ...(projects.long ?? [])];
+  projects = {
+    short: (projects.short ?? []).filter(hasLink),
+    long:  (projects.long  ?? []).filter(hasLink),
+  };
+  const all = [...projects.short, ...projects.long];
   const ids = [...new Set(all.map(p => parseYouTubeVideoId(p?.link)).filter(Boolean))];
-  const [details, views] = await Promise.all([fetchVideoDetails(ids), fetchVideoViews(ids)]);
+  const built   = ytData.videos ?? {};
+  const details = { ...built, ...(await fetchVideoDetails(ids.filter(id => !built[id]))) };
+  const views   = Object.fromEntries(ids.map(id => [id, built[id]?.views ?? null]));
 
   const enrich = async (p, vertical) => {
     if (!p) return p;
@@ -1045,15 +987,9 @@ async function renderTestimonials(items) {
     valid.forEach((t, i) => list.appendChild(makeTestimonial(t, channels[i])));
   };
 
-  /* Unhide straight away (so the scroll fade-in sees the panel), draw with
-     placeholders, then redraw once channel details arrive */
   panel.hidden = !valid.length;
   await blankAvatarCheck;
-  draw([]);
-
-  if (!valid.some(t => t.channel) || !getApiKey()) return;
-  const settled = await Promise.allSettled(valid.map(t => t.channel ? fetchChannel(t.channel) : null));
-  draw(settled.map(r => r.status === 'fulfilled' ? r.value : null));
+  draw(valid.map(t => t.channel ? lookupChannel(t.channel) : null));
 }
 
 
@@ -1677,13 +1613,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
 
-  const [projectsRes, clientsRes, saleRes, siteRes, testimonialsRes] = await Promise.allSettled([
+  const [projectsRes, clientsRes, saleRes, siteRes, testimonialsRes, youtubeRes] = await Promise.allSettled([
     fetch('data/projects.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/clients.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/sale.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/site.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/testimonials.json', { cache: 'no-store' }).then(r => r.json()),
+    fetch('data/youtube.json', { cache: 'no-store' }).then(r => r.json()),
   ]);
+
+  if (youtubeRes.status === 'fulfilled' && youtubeRes.value) ytData = youtubeRes.value;
 
   const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : {};
   const clientConfig = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];

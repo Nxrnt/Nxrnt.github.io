@@ -1,4 +1,6 @@
 config.js
+# Generated at deploy time by scripts/fetch-youtube.mjs
+data/youtube.json
 CLAUDE.md
 .claude/
 .DS_Store
