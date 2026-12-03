@@ -1006,7 +1006,7 @@ img {
   --tag-color: var(--gold);
 }
 
-/* Extra tag from "badge" in projects.json (e.g. TRIAL) */
+/* Extra tag from "badge" in shorts.csv / long.csv (e.g. TRIAL) */
 .card-tag--badge {
   --tag-color: var(--olive);
 }

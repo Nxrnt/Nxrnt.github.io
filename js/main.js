@@ -465,7 +465,7 @@ function initCarouselPause() {
    ===================================================== */
 
 /* ---- Video links: YouTube or a direct video file ----
-   data/projects.json "link" can be either. For YouTube links:
+   The "Link" column of the CSVs can be either. For YouTube links:
      - thumb null  → YouTube's thumbnail (no API key needed)
      - title null  → the video's YouTube title
      - creator null → the uploading channel's name
@@ -586,6 +586,115 @@ function shuffleSpread(list, keyOf) {
   return out.map(x => x.item);
 }
 
+/* ---- Views from other platforms ----
+   The Instagram Views / TikTok Views columns of shorts.csv / long.csv become
+     otherViews: { instagram: 45000, tiktok: 120000 }
+   They're added to the YouTube count and the card
+   shows the total ("1.4M views"), with the split in a hover tooltip. */
+
+/* 950 → "950", 1234 → "1.2K", 12345 → "12K" (rounds down, never up) */
+function shortCount(n) {
+  const cut = (v, unit) => (v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)) + unit;
+  if (n >= 1e9) return cut(n / 1e9, 'B');
+  if (n >= 1e6) return cut(n / 1e6, 'M');
+  if (n >= 1e3) return cut(n / 1e3, 'K');
+  return String(n);
+}
+
+/* "1.2K views" → 1200. Only for an older youtube.json with no viewCount. */
+function parseViewText(text) {
+  const m = String(text || '').replace(/,/g, '').match(/([\d.]+)\s*([KMB])?/i);
+  if (!m) return null;
+  return Math.floor(parseFloat(m[1]) * ({ K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1));
+}
+
+const PLATFORM_NAMES = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram',
+                         facebook: 'Facebook', x: 'X', twitter: 'X', twitch: 'Twitch' };
+
+/* Returns { text, split } or null when there are no other-platform numbers */
+function combinedViews(otherViews, youTubeCount) {
+  const parts = Object.entries(otherViews || {})
+    .map(([name, n]) => [PLATFORM_NAMES[name.toLowerCase()] || name, Number(n)])
+    .filter(([, n]) => Number.isFinite(n) && n > 0);
+  if (!parts.length) return null;
+  if (youTubeCount > 0) parts.unshift(['YouTube', youTubeCount]);
+  const total = parts.reduce((sum, [, n]) => sum + n, 0);
+  return {
+    text:  `${shortCount(total)} ${total === 1 ? 'view' : 'views'}`,
+    split: parts.map(([name, n]) => `${name} ${shortCount(n)}`).join(' · '),
+  };
+}
+
+/* ---- data/projects/shorts.csv and data/projects/long.csv ----
+   One file per carousel row, one row per video. Columns are found by their
+   header name, so they can be reordered. Blank cells mean "use YouTube's" /
+   "none".
+     Client           creator name shown on the card (blank: YouTube channel)
+     Video Name       title (blank: YouTube title)
+     Link             YouTube link or direct video file (blank: row skipped)
+     Instagram Views  hand-typed count, added to the YouTube views
+     TikTok Views     same
+     Badge            extra tag, e.g. Trial or Promo
+     Format           Square for a 1:1 card in the Short row
+     Thumbnail        image path, replaces YouTube's thumbnail
+     Views Text       shown instead of the view count, e.g. "Trial edit"
+   Cells with commas need "quotes" (spreadsheet apps add them on save). */
+
+/* Splits CSV text into rows of cells: quoted cells, "" escapes, CRLF */
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  text = text.replace(/^﻿/, ''); /* Excel's UTF-8 marker */
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
+/* "5,204" or " 5204 " → 5204; blank or not a number → null */
+const csvNumber = s => {
+  const n = Number(String(s ?? '').replace(/[,\s]/g, ''));
+  return s && String(s).trim() !== '' && Number.isFinite(n) ? n : null;
+};
+
+/* One CSV file → a list of project entries */
+function projectsFromCsv(text) {
+  const [header = [], ...rows] = parseCsv(text);
+  const col = Object.fromEntries(header.map((h, i) => [h.trim().toLowerCase(), i]));
+  const out = [];
+  for (const r of rows) {
+    const get  = name => (r[col[name]] ?? '').trim();
+    const otherViews = {};
+    for (const [key, name] of [['instagram views', 'instagram'], ['tiktok views', 'tiktok']]) {
+      const n = csvNumber(get(key));
+      if (n) otherViews[name] = n;
+    }
+    out.push({
+      creator:    get('client')     || null,
+      title:      get('video name') || null,
+      link:       get('link')       || null,
+      badge:      get('badge')      || null,
+      format:     get('format').toLowerCase() || null,
+      thumb:      get('thumbnail')  || null,
+      views:      get('views text') || null,
+      preview:    get('preview')    || null, /* optional column, not in the file by default */
+      otherViews,
+    });
+  }
+  return out;
+}
+
 /* Entries with no video link are skipped entirely (not shown as cards) */
 const hasLink = p => typeof p?.link === 'string' && p.link.trim() !== '';
 
@@ -608,11 +717,15 @@ async function enrichProjects(projects) {
     /* "[UNLISTED]" in the title: strip it, and hide the view count */
     /* checks YouTube's title too, so a hand-written title still hides views */
     const unlisted = /\[unlisted\]/i.test(`${p.title || ''} ${meta?.title || ''}`);
+    /* Unlisted YouTube views stay out of the total, but views elsewhere still count */
+    const ytCount  = !id || unlisted ? 0 : (built[id]?.viewCount ?? parseViewText(views[id]) ?? 0);
+    const combined = p.views ? null : combinedViews(p.otherViews, ytCount);
     return {
       ...p,
       title:      cleanTitle(rawTitle) || (id ? 'YouTube video' : 'Untitled'),
       creator:    p.creator || meta?.channel || '',
-      views:      unlisted ? null : (p.views || (id ? views[id] : null) || null),
+      views:      p.views || combined?.text || (unlisted ? null : (id ? views[id] : null)) || null,
+      viewsSplit: combined?.split || null,
       thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
       videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
     };
@@ -680,7 +793,7 @@ function makeWorkCard(project, type) {
   }
 
   /* Hover / centred preview, first match wins:
-       1. "preview" in projects.json: a short muted clip (<video>, fastest)
+       1. an optional "Preview" column in shorts.csv / long.csv: a short muted clip (<video>, fastest)
        2. the link itself when it's a direct video file
        3. a YouTube link: the video plays muted in a small YouTube embed
      Attributes (not properties) so the carousel's cloneNode copies them.
@@ -717,9 +830,10 @@ function makeWorkCard(project, type) {
   const creator       = document.createElement('span');
   creator.className   = 'card-creator';
   creator.textContent = byline;
+  if (project.viewsSplit) creator.title = project.viewsSplit; /* "YouTube 1.2M · TikTok 120K" */
 
   meta.append(creator);
-  /* Optional extra tag from projects.json, e.g. "badge": "Trial".
+  /* Optional extra tag from the CSVs, e.g. "badge": "Trial".
      "Promo" is gold, "Trial" is pink; any other badge is olive. */
   if (project.badge) {
     const badge       = document.createElement('span');
@@ -917,7 +1031,7 @@ function populateWorkCarousel(projects, trackId, type, speed = 55) {
   if (!projects.length) {
     const msg       = document.createElement('span');
     msg.className   = 'carousel-empty';
-    msg.textContent = 'No projects yet — add entries to data/projects.json';
+    msg.textContent = 'No projects yet — add rows to data/projects/shorts.csv or data/projects/long.csv';
     track.appendChild(msg);
     return;
   }
@@ -1906,8 +2020,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
 
-  const [projectsRes, clientsRes, saleRes, siteRes, testimonialsRes, youtubeRes] = await Promise.allSettled([
-    fetch('data/projects.json', { cache: 'no-store' }).then(r => r.json()),
+  const loadCsv = path => fetch(path, { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : Promise.reject(r.status)).then(projectsFromCsv);
+
+  const [shortsRes, longRes, clientsRes, saleRes, siteRes, testimonialsRes, youtubeRes] = await Promise.allSettled([
+    loadCsv('data/projects/shorts.csv'),
+    loadCsv('data/projects/long.csv'),
     fetch('data/clients.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/sale.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/site.json', { cache: 'no-store' }).then(r => r.json()),
@@ -1917,7 +2035,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (youtubeRes.status === 'fulfilled' && youtubeRes.value) ytData = youtubeRes.value;
 
-  const projects     = projectsRes.status === 'fulfilled' ? projectsRes.value : {};
+  const projects     = {
+    short: shortsRes.status === 'fulfilled' ? shortsRes.value : [],
+    long:  longRes.status   === 'fulfilled' ? longRes.value   : [],
+  };
   const clientConfig = clientsRes.status  === 'fulfilled' ? clientsRes.value  : [];
   const sale         = saleRes.status     === 'fulfilled' ? saleRes.value     : null;
   const site         = siteRes.status     === 'fulfilled' ? siteRes.value     : {};

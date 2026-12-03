@@ -4,7 +4,7 @@
 
    Runs in the deploy workflow (Node 20+, no packages). Looks up every
    channel in data/clients.json and data/testimonials.json, and every
-   video in data/projects.json, using the YouTube Data API. Writes the
+   video in data/projects/shorts.csv and data/projects/long.csv, using the YouTube Data API. Writes the
    results to data/youtube.json, which the site reads. Visitors' browsers
    never call the API, and the key is never published.
 
@@ -97,7 +97,8 @@ function formatViews(n) {
 
 const clients      = await readJson('data/clients.json', []);
 const testimonials = await readJson('data/testimonials.json', []);
-const projects     = await readJson('data/projects.json', {});
+const projectsCsv  = (await Promise.all(['data/projects/shorts.csv', 'data/projects/long.csv'].map(path =>
+  readFile(new URL(path, ROOT), 'utf8').catch(() => '')))).join('\n');
 
 const channelUrls = [...new Set([
   ...clients.map(c => typeof c === 'string' ? c : Array.isArray(c) ? c[0] : null),
@@ -106,9 +107,10 @@ const channelUrls = [...new Set([
     .map(t => t.channel || (t.link && isYouTubeChannel(t.link) ? t.link : null)),
 ].filter(url => typeof url === 'string' && parseChannelUrl(url)))];
 
+/* Every YouTube video in the two CSVs (only the links matter here) */
 const videoIds = [...new Set(
-  [...(projects.short ?? []), ...(projects.long ?? [])]
-    .map(p => parseYouTubeVideoId(p?.link))
+  (projectsCsv.match(/https?:\/\/[^\s,"]+/g) ?? [])
+    .map(link => parseYouTubeVideoId(link))
     .filter(Boolean))];
 
 /* ---- Fetch ---- */
@@ -156,6 +158,8 @@ async function fetchVideos(ids) {
           title:   v.snippet.title,
           channel: v.snippet.channelTitle || null,
           views:   Number.isFinite(n) ? formatViews(n) : null,
+          /* raw number, so the site can add TikTok/Instagram views to it */
+          viewCount: Number.isFinite(n) ? n : null,
         };
       }
     } catch (err) {
