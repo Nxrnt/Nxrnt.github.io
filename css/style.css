@@ -916,6 +916,10 @@ img {
   max-width: 60ch;
 }
 
+.about-intro + .about-intro {
+  margin-top: 0.9rem;
+}
+
 .about-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
