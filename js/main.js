@@ -130,7 +130,26 @@ const blankAvatarCheck = new Promise(resolve => {
 function placeholderClient(url) {
   const parsed = parseChannelUrl(url);
   const name = parsed && parsed.param !== 'id' ? parsed.value.replace(/^@/, '') : 'YouTube channel';
-  return { name, handle: url, subs: null, pfp: null, link: url };
+  return { name, handle: url, subs: isLocalDev() ? fakeSubs(url) : null, pfp: null, link: url };
+}
+
+/* Fake sub counts, for checking the layout locally without data/youtube.json.
+   Only on this machine (localhost / file://), never on the live site, where
+   the brief forbids invented stats. */
+function isLocalDev() {
+  const host = location.hostname;
+  return location.protocol === 'file:' || host === '' || host === 'localhost' ||
+    host === '[::1]' || /^127\./.test(host) || host.endsWith('.local');
+}
+
+/* Same URL → same number on every reload, so the layout doesn't jump about */
+function fakeSubs(url) {
+  let h = 0;
+  for (const c of url) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const n = [800, 3_400, 12_000, 48_000, 156_000, 428_000, 1_200_000][h % 7];
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M subs';
+  if (n >= 1_000)     return Math.round(n / 1_000) + 'K subs';
+  return n + ' subs';
 }
 
 
@@ -159,8 +178,8 @@ function makeClientCard(client) {
     const img   = document.createElement('img');
     img.src     = pfpSrc;
     img.alt     = '';
-    img.width   = 72;
-    img.height  = 72;
+    img.width   = 40;
+    img.height  = 40;
     img.loading = 'lazy';
     pfp.appendChild(img);
   } else {
@@ -180,7 +199,11 @@ function makeClientCard(client) {
   subs.className   = 'client-subs';
   subs.textContent = client?.subs ?? '';
 
-  el.append(pfp, name, subs);
+  const text = document.createElement('span');
+  text.className = 'client-text';
+  text.append(name, subs);
+
+  el.append(pfp, text);
   return el;
 }
 

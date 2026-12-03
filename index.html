@@ -157,10 +157,30 @@
 
 		<!-- ===================== WORK ===================== -->
 		<section class="page-section" id="work" data-section="work" aria-labelledby="work-heading">
-			<div class="panel work-panel">
+			<!-- Clients strip: quick proof straight under the hero, one slim row.
+			     Avatars and sub counts come from data/youtube.json, which the
+			     deploy build only publishes complete (see scripts/fetch-youtube.mjs). -->
+			<div class="panel clients-panel">
 				<div class="panel-bar">
 					<span class="panel-label">01 / WORK</span>
 					<span class="panel-tc">TC 00:00:04:12</span>
+				</div>
+				<div class="clients-strip">
+					<p class="clients-label" id="clients-label">Worked with</p>
+					<div class="carousel-wrap clients-wrap" role="region" aria-labelledby="clients-label">
+						<div class="carousel-track" id="clientTrack">
+							<!-- Rendered by js/main.js from data/clients.json -->
+						</div>
+					</div>
+					<button type="button" class="carousel-pause" data-track="clientTrack"
+						aria-label="Pause clients carousel" hidden></button>
+				</div>
+			</div>
+
+			<div class="panel work-panel">
+				<div class="panel-bar">
+					<span class="panel-label">PROJECTS</span>
+					<span class="panel-tc">TC 00:00:08:00</span>
 				</div>
 				<div class="panel-body">
 					<h2 class="section-heading" id="work-heading">Some of my work</h2>
@@ -184,26 +204,6 @@
 						</div>
 						<div class="carousel-wrap">
 							<div class="carousel-track" id="long-track"></div>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<!-- Client carousel panel -->
-			<div class="panel clients-panel">
-				<div class="panel-bar">
-					<span class="panel-label">CLIENTS</span>
-					<span class="panel-tc">TC 00:00:08:00</span>
-				</div>
-				<div class="panel-body clients-body">
-					<div class="carousel-header carousel-header--clients">
-						<h3>Creators I've worked with</h3>
-						<button type="button" class="carousel-pause" data-track="clientTrack"
-							aria-label="Pause clients carousel" hidden></button>
-					</div>
-					<div class="carousel-wrap">
-						<div class="carousel-track" id="clientTrack">
-							<!-- Rendered by js/main.js from the clients array -->
 						</div>
 					</div>
 				</div>

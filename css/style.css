@@ -797,14 +797,6 @@ img {
   }
 }
 
-.carousel-header--clients {
-  margin-bottom: 1.1rem;
-}
-
-.carousel-header--clients h3 {
-  margin-bottom: 0;
-}
-
 /* Work carousel cards */
 .work-card {
   display: flex;
@@ -992,17 +984,45 @@ img {
 /* =====================
    CLIENT CAROUSEL
    ===================== */
-.clients-body {
-  padding-bottom: 0;
+/* Slim strip under the hero: [WORKED WITH] [scrolling row] [pause].
+   Kept short so it doesn't push the work down. */
+.clients-strip {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
 }
 
-.clients-body h3 {
-  margin-bottom: 1.1rem;
+.clients-label {
+  flex-shrink: 0;
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ash);
 }
 
-/* Header row already spaces the clients title */
-.clients-body .carousel-header--clients h3 {
-  margin-bottom: 0;
+/* Undo the full-bleed margins/padding the work carousels use */
+.carousel-wrap.clients-wrap {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0;
+}
+
+/* Mobile: label and pause share the top line, the row runs full width below */
+@media (max-width: 640px) {
+  .clients-strip {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0.4rem;
+  }
+
+  .carousel-wrap.clients-wrap {
+    order: 3;
+    flex-basis: 100%;
+  }
 }
 
 .carousel-wrap {
@@ -1039,21 +1059,33 @@ img {
   padding: 0 1.5rem;
 }
 
+/* Compact card: small avatar, name and subs stacked beside it.
+   Fixed width so every creator takes the same space; long names get "…" */
 .client-card {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 0.55rem;
   text-decoration: none;
   color: var(--bone);
   flex-shrink: 0;
-  width: 96px;
-  text-align: center;
+  width: 160px;
   transition: transform 0.2s;
 }
 
 .client-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
+}
+
+.client-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.client-text > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .client-card:focus-visible {
@@ -1063,11 +1095,11 @@ img {
 }
 
 .client-pfp {
-  width: 72px;
-  height: 72px;
-  border-radius: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
   background: var(--grey-800);
-  border: 2px solid var(--grey-600);
+  border: 1px solid var(--grey-600);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1089,7 +1121,7 @@ img {
 
 .client-pfp-placeholder {
   font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 1rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ash);
   text-align: center;
