@@ -44,6 +44,7 @@
   --panel-border: 1px solid var(--grey-600);
   --max-w: 1100px;
   --gap: 1rem;
+  --short-w: 200px; /* Short card width; square cards match its height */
   --pad: 1.5rem;
 }
 
@@ -762,24 +763,41 @@ img {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
-.work-card--short {
-  width: 200px;
+.work-card--short,
+.work-card--square {
   position: relative;
+}
+
+.work-card--short {
+  width: var(--short-w);
 }
 
 .work-card--short .card-thumb {
   aspect-ratio: 9 / 16;
 }
 
+/* Square promos: 1:1, same height as a Short (so wider, not taller).
+   The 2px is the card's left + right border. */
+.work-card--square {
+  width: calc((var(--short-w) - 2px) * 16 / 9 + 2px);
+}
+
+.work-card--square .card-thumb {
+  aspect-ratio: 1 / 1;
+}
+
 .work-card--short .card-thumb img,
-.work-card--short .card-thumb video {
+.work-card--short .card-thumb video,
+.work-card--square .card-thumb img,
+.work-card--square .card-thumb video {
   object-fit: cover;
 }
 
 /* Caption block overlays the bottom of the thumbnail, so the card is
    exactly the 9:16 thumbnail height. Same box as before: same padding,
    (near-)solid panel background, plus a light blur behind it. */
-.work-card--short .card-info {
+.work-card--short .card-info,
+.work-card--square .card-info {
   position: absolute;
   left: 0;
   right: 0;
@@ -792,7 +810,8 @@ img {
   pointer-events: none; /* clicks fall through to the card → player */
 }
 
-.work-card--short .card-title {
+.work-card--short .card-title,
+.work-card--square .card-title {
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -866,6 +885,10 @@ img {
 
 .card-tag--long {
   background: var(--purple);
+}
+
+.card-tag--promo {
+  background: var(--gold);
 }
 
 .card-info {
@@ -1747,6 +1770,20 @@ html:has(.player[open]) {
   aspect-ratio: auto;
 }
 
+/* Square promos: 1:1 frame, sized by whichever runs out first */
+.player--square {
+  width: min(92vw, calc(min(88vh, 860px) - 90px));
+  width: min(92vw, calc(min(88dvh, 860px) - 90px));
+}
+
+.player--square .player-frame {
+  aspect-ratio: 1 / 1;
+}
+
+.player--square .player-stage:fullscreen .player-frame {
+  aspect-ratio: auto;
+}
+
 /* Touch screens: bigger targets, chunkier scrub bar */
 @media (pointer: coarse) {
   .player-btn {
@@ -1803,6 +1840,10 @@ html:has(.player[open]) {
     width: min(100vw, calc((100dvh - 96px) * 9 / 16));
     border-left: var(--panel-border);
     border-right: var(--panel-border);
+  }
+
+  .player--square {
+    width: min(100vw, calc(100dvh - 96px));
   }
 
   .player::backdrop {
@@ -2238,8 +2279,8 @@ button.social-icon {
     grid-template-columns: 1fr 1fr;
   }
 
-  .work-card--short {
-    width: 160px;
+  :root {
+    --short-w: 160px;
   }
 
   .work-card--long {

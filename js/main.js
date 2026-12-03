@@ -405,13 +405,20 @@ function imageExists(src) {
   });
 }
 
-/* Shorts: YouTube's vertical original-aspect thumbnail (oardefault, 1080×1920).
-   hqdefault for Shorts is 4:3 with blurred side fill, so it's only a fallback. */
+/* Short-row cards (Shorts + square promos): YouTube's original-aspect
+   thumbnail (oardefault: 1080×1920 for Shorts, 1:1 for square videos).
+   hqdefault is 4:3 with blurred/black side fill, so it's only a fallback. */
 async function youTubeThumb(id, vertical) {
   const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   if (!vertical) return hq;
   const oar = `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
   return (await imageExists(oar)) ? oar : hq;
+}
+
+/* Strip "[UNLISTED]" (any case) from titles, plus the extra spaces it leaves */
+function cleanTitle(title) {
+  if (!title) return title;
+  return title.replace(/\s*\[unlisted\]\s*/gi, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
 async function enrichProjects(projects) {
@@ -423,11 +430,14 @@ async function enrichProjects(projects) {
     if (!p) return p;
     const id   = parseYouTubeVideoId(p.link);
     const meta = id ? details[id] : null;
+    const rawTitle = p.title || meta?.title;
+    /* "[UNLISTED]" in the title: strip it, and hide the view count */
+    const unlisted = /\[unlisted\]/i.test(rawTitle || '');
     return {
       ...p,
-      title:      p.title   || meta?.title   || (id ? 'YouTube video' : 'Untitled'),
+      title:      cleanTitle(rawTitle) || (id ? 'YouTube video' : 'Untitled'),
       creator:    p.creator || meta?.channel || '',
-      views:      p.views   || (id ? views[id] : null) || null,
+      views:      unlisted ? null : (p.views || (id ? views[id] : null) || null),
       thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
       videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
     };
@@ -441,10 +451,12 @@ async function enrichProjects(projects) {
 }
 
 function makeWorkCard(project, type) {
+  /* "format": "square" entries live in the short row but get a 1:1 card */
+  const format   = project.format === 'square' ? 'square' : type;
   const isShort  = type === 'short';
-  const tagClass = isShort ? 'card-tag--short' : 'card-tag--long';
-  const tagLabel = isShort ? 'Short'            : 'Long';
-  const cardMod  = isShort ? 'work-card--short' : 'work-card--long';
+  const tagClass = { short: 'card-tag--short', long: 'card-tag--long', square: 'card-tag--promo' }[format];
+  const tagLabel = { short: 'Short',           long: 'Long',           square: 'Promo' }[format];
+  const cardMod  = `work-card--${format}`;
 
   const el = document.createElement(project.link ? 'a' : 'div');
   el.className = `work-card ${cardMod}`;
@@ -458,7 +470,7 @@ function makeWorkCard(project, type) {
     if (ytId || isDirectVideo(project.link)) {
       el.dataset.player = ytId ? 'youtube' : 'file';
       el.dataset.src    = ytId || project.link;
-      el.dataset.format = type;
+      el.dataset.format = format;
       el.dataset.title  = project.title || '';
       el.setAttribute('aria-label', `Play ${project.title || 'video'}`);
     }
@@ -1148,7 +1160,8 @@ function openPlayer(card) {
 
   const { player, src, format, title } = card.dataset;
   closePlayerMedia();
-  els.dialog.classList.toggle('player--short', format === 'short');
+  els.dialog.classList.toggle('player--short',  format === 'short');
+  els.dialog.classList.toggle('player--square', format === 'square');
 
   playerState.media = player === 'youtube'
     ? youTubeAdapter(els.media, src, renderPlayer)
@@ -1451,7 +1464,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* Titles / thumbnails from YouTube first, then build the carousels
      (the carousels clone cards, so they need final data up front) */
   enrichProjects(projects).then(p => {
-    populateWorkCarousel(p.short, 'short-track', 'short', 32);
+    populateWorkCarousel(p.short, 'short-track', 'short', 80); /* px per second */
     populateWorkCarousel(p.long,  'long-track',  'long',  68);
   });
   initClients(clientConfig);
