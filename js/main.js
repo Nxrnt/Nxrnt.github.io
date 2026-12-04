@@ -726,6 +726,8 @@ async function enrichProjects(projects) {
       creator:    p.creator || meta?.channel || '',
       views:      p.views || combined?.text || (unlisted ? null : (id ? views[id] : null)) || null,
       viewsSplit: combined?.split || null,
+      /* raw total for the stats strip: YouTube (not unlisted) + other platforms */
+      viewTotal:  ytCount + Object.values(p.otherViews || {}).reduce((sum, n) => sum + (Number(n) || 0), 0),
       thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
       videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
     };
@@ -736,6 +738,39 @@ async function enrichProjects(projects) {
     Promise.all((projects.long  ?? []).map(p => enrich(p, false))),
   ]);
   return { short, long };
+}
+
+/* ---- Stats strip: "2.1M+ views · 11 creators · 21 edits" ----
+   views    = sum of every card's views (same numbers the cards show:
+              YouTube + Instagram/TikTok, unlisted YouTube views left out)
+   creators = data/clients.json, or the distinct creators on the cards
+              if that's more
+   edits    = cards in both rows (rows with no link don't count)
+   Refreshes with the daily rebuild of data/youtube.json. */
+function renderStats(projects, clientConfig) {
+  const strip = document.getElementById('stats-strip');
+  if (!strip) return;
+  const all = [...(projects.short ?? []), ...(projects.long ?? [])];
+
+  const views     = all.reduce((sum, p) => sum + (p.viewTotal || 0), 0);
+  const fromCards = new Set(all.map(p => (p.creator || '').trim().toLowerCase()).filter(Boolean)).size;
+  const creators  = Math.max(Array.isArray(clientConfig) ? clientConfig.length : 0, fromCards);
+  const edits     = all.length;
+
+  const stats = [];
+  /* views only once there's a real number (locally without youtube.json it'd be tiny) */
+  if (views >= 1000) stats.push([`${shortCount(views)}+`, 'views']);
+  if (creators)      stats.push([String(creators), creators === 1 ? 'creator' : 'creators']);
+  if (edits)         stats.push([String(edits), edits === 1 ? 'edit' : 'edits']);
+  if (!stats.length) return;
+
+  strip.innerHTML = '';
+  stats.forEach(([value, label]) => {
+    const item = el('div', 'stat');
+    item.append(el('dt', 'stat-label', label), el('dd', 'stat-value', value));
+    strip.appendChild(item);
+  });
+  strip.hidden = false;
 }
 
 function makeWorkCard(project, type) {
@@ -2058,6 +2093,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   /* Titles / thumbnails from YouTube first, then build the carousels
      (the carousels clone cards, so they need final data up front) */
   enrichProjects(projects).then(p => {
+    renderStats(p, clientConfig);
     const byCreator = card => card.creator;
     populateWorkCarousel(shuffleSpread(p.short, byCreator), 'short-track', 'short', CAROUSEL_BASE_SPEED);
     populateWorkCarousel(shuffleSpread(p.long,  byCreator), 'long-track',  'long',  CAROUSEL_BASE_SPEED);

@@ -465,6 +465,104 @@ img {
 }
 
 /* =====================
+   STATS STRIP (under the hero) — styled as a timeline track:
+   a ruler along the top, each stat a coloured clip on the track
+   ===================== */
+.stats-strip {
+  --ruler-h: 12px;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: calc(var(--ruler-h) + 0.6rem) 0.6rem 0.6rem;
+  background: var(--grey-900);
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+}
+
+/* Ruler: small tick every 12px, tall tick every 60px */
+.stats-strip::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--ruler-h);
+  background:
+    repeating-linear-gradient(90deg, var(--grey-600) 0 1px, transparent 1px 60px) top left / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--grey-600) 0 1px, transparent 1px 12px) bottom left / 100% 45% no-repeat;
+  border-bottom: 1px solid var(--grey-600);
+  background-color: var(--grey-800);
+}
+
+/* Each stat = a clip on the track */
+.stat {
+  --clip: var(--gold);
+  --clip-rgb: 240, 160, 48;
+  display: flex;
+  flex-direction: row-reverse; /* number left, label right (dt stays first for screen readers) */
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  background: rgba(var(--clip-rgb), 0.12);
+  border: 1px solid rgba(var(--clip-rgb), 0.55);
+  border-left: 3px solid var(--clip);
+  border-radius: 3px;
+}
+
+.stat:nth-child(2) {
+  --clip: var(--pink);
+  --clip-rgb: 241, 91, 181;
+}
+
+.stat:nth-child(3) {
+  --clip: var(--purple);
+  --clip-rgb: 155, 93, 229;
+}
+
+/* Small purple text needs a lighter shade for contrast */
+.stat:nth-child(3) .stat-label {
+  color: #B794F6;
+}
+
+.stat-value {
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--clip);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Phones: label under the number so the clips stay readable */
+@media (max-width: 680px) {
+  .stat {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.6rem;
+  }
+}
+
+/* =====================
    SHOWREEL PANEL
    ===================== */
 .showreel-placeholder {
