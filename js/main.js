@@ -726,8 +726,9 @@ async function enrichProjects(projects) {
       creator:    p.creator || meta?.channel || '',
       views:      p.views || combined?.text || (unlisted ? null : (id ? views[id] : null)) || null,
       viewsSplit: combined?.split || null,
-      /* raw total for the stats strip: YouTube (not unlisted) + other platforms */
-      viewTotal:  ytCount + Object.values(p.otherViews || {}).reduce((sum, n) => sum + (Number(n) || 0), 0),
+      /* raw total for the stats strip: YouTube + other platforms; an unlisted
+         video adds nothing, not even its TikTok/Instagram views */
+      viewTotal:  unlisted ? 0 : ytCount + Object.values(p.otherViews || {}).reduce((sum, n) => sum + (Number(n) || 0), 0),
       thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
       videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
     };
@@ -741,20 +742,27 @@ async function enrichProjects(projects) {
 }
 
 /* ---- Stats strip: "2.1M+ views · 11 creators · 21 edits" ----
-   views    = sum of every card's views (same numbers the cards show:
-              YouTube + Instagram/TikTok, unlisted YouTube views left out)
+   views    = sum of every card's views (YouTube + Instagram/TikTok);
+              unlisted videos add nothing
    creators = data/clients.json, or the distinct creators on the cards
-              if that's more
+              if that's more. Trial clients don't count: a clients.json
+              entry whose line (3rd value, or "subs") mentions "trial", and card creators who
+              only have Trial cards
    edits    = cards in both rows (rows with no link don't count)
    Refreshes with the daily rebuild of data/youtube.json. */
+const isTrialCard   = p => /trial/i.test(`${p.badge || ''} ${p.views || ''}`);
+const isTrialClient = c => /trial/i.test(String((Array.isArray(c) ? c[2] : c?.subs) || ''));
+
 function renderStats(projects, clientConfig) {
   const strip = document.getElementById('stats-strip');
   if (!strip) return;
   const all = [...(projects.short ?? []), ...(projects.long ?? [])];
 
   const views     = all.reduce((sum, p) => sum + (p.viewTotal || 0), 0);
-  const fromCards = new Set(all.map(p => (p.creator || '').trim().toLowerCase()).filter(Boolean)).size;
-  const creators  = Math.max(Array.isArray(clientConfig) ? clientConfig.length : 0, fromCards);
+  const fromCards = new Set(all.filter(p => !isTrialCard(p))
+    .map(p => (p.creator || '').trim().toLowerCase()).filter(Boolean)).size;
+  const clients   = Array.isArray(clientConfig) ? clientConfig.filter(c => !isTrialClient(c)).length : 0;
+  const creators  = Math.max(clients, fromCards);
   const edits     = all.length;
 
   const stats = [];
