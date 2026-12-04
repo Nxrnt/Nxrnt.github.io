@@ -1404,8 +1404,35 @@ function makeTestimonial(t, ch) {
   if (role) who.appendChild(el('span', 'testimonial-role', role));
 
   cap.append(avatar, who);
+
+  /* Optional "screenshot": path/URL to an image of the original message */
+  if (t.screenshot) {
+    const btn = el('button', 'testimonial-shot-btn', 'Screenshot');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', `View screenshot of ${name}'s testimonial`);
+    btn.addEventListener('click', () => openTestimonialShot(t.screenshot, name));
+    cap.appendChild(btn);
+  }
+
   fig.append(quote, cap);
   return fig;
+}
+
+/* Screenshot pop-up: ×, Esc or a click outside closes it */
+function openTestimonialShot(src, name) {
+  const dialog = document.getElementById('testimonial-shot');
+  const img    = document.getElementById('testimonial-shot-img');
+  if (!dialog || !img) return;
+  if (typeof dialog.showModal !== 'function') { window.open(src, '_blank', 'noopener'); return; }
+
+  img.src = src;
+  img.alt = `Screenshot of the original testimonial from ${name}`;
+  if (!dialog.dataset.bound) {
+    dialog.dataset.bound = '1';
+    dialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  }
+  if (!dialog.open) dialog.showModal();
 }
 
 async function renderTestimonials(items) {

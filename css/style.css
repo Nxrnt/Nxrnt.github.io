@@ -1893,16 +1893,33 @@ html:has(.info-dialog[open]) {
 }
 
 /* Testimonials */
+/* Up to 3 per row (1 → 2 → 3 by width). Cards on an unfilled last row
+   stretch to fill it: 1 leftover goes full width, 2 leftovers go half each. */
 .testimonials {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap);
 }
 
+@media (min-width: 640px) and (max-width: 959px) {
+  .testimonials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .testimonial:nth-child(odd):last-child { grid-column: 1 / -1; }
+}
+
+@media (min-width: 960px) {
+  /* 6 tracks: normal cards span 2 (= thirds), leftovers span 3 or 6 */
+  .testimonials { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .testimonial { grid-column: span 2; }
+  .testimonial:nth-child(3n + 1):last-child { grid-column: 1 / -1; }
+  .testimonial:nth-child(3n + 1):nth-last-child(2),
+  .testimonial:nth-child(3n + 1):nth-last-child(2) + .testimonial { grid-column: span 3; }
+}
+
 .testimonial {
+  --accent: var(--pink);
   background: var(--grey-800);
   border: 1px solid var(--grey-600);
-  border-left: 3px solid var(--pink);
+  border-right: 3px solid var(--accent);
   border-radius: 3px;
   padding: 1rem 1.1rem;
   display: flex;
@@ -1910,6 +1927,10 @@ html:has(.info-dialog[open]) {
   justify-content: space-between;
   gap: 0.9rem;
 }
+
+/* Accent on the right cycles per card */
+.testimonial:nth-child(3n + 2) { --accent: var(--purple); }
+.testimonial:nth-child(3n + 3) { --accent: var(--gold); }
 
 .testimonial blockquote p {
   color: var(--bone);
@@ -1965,6 +1986,49 @@ a.testimonial-name:hover {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.65rem;
   color: var(--ash);
+}
+
+.testimonial-shot-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0.3rem 0.6rem;
+  background: var(--grey-900);
+  border: 1px solid var(--grey-600);
+  border-radius: 3px;
+  color: var(--ash);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.testimonial-shot-btn:hover,
+.testimonial-shot-btn:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.shot-dialog {
+  width: auto;
+  max-width: min(92vw, 900px);
+}
+
+.shot-dialog-body {
+  display: flex;
+  justify-content: center;
+}
+
+.shot-dialog-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  max-height: 75dvh;
+  height: auto;
+  border: 1px solid var(--grey-600);
+  border-radius: 3px;
 }
 
 [hidden] {

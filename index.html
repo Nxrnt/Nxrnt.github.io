@@ -469,6 +469,20 @@
 		</div>
 	</dialog>
 
+	<!-- Testimonial screenshot pop-up (opened by the "Screenshot" button on a testimonial) -->
+	<dialog class="info-dialog shot-dialog" id="testimonial-shot" aria-labelledby="testimonial-shot-title">
+		<div class="panel-bar">
+			<span class="panel-label" id="testimonial-shot-title">SCREENSHOT</span>
+			<div class="player-actions">
+				<button type="button" class="player-close" data-close-dialog
+					aria-label="Close screenshot">×</button>
+			</div>
+		</div>
+		<div class="info-dialog-body shot-dialog-body">
+			<img id="testimonial-shot-img" alt="">
+		</div>
+	</dialog>
+
 	<!-- Video player (opened from work cards by js/main.js) -->
 	<dialog class="player" id="player" aria-labelledby="player-title">
 		<div class="player-bar panel-bar">
