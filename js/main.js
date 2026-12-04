@@ -634,7 +634,7 @@ function combinedViews(otherViews, youTubeCount) {
      Link             YouTube link or direct video file (blank: row skipped)
      Instagram Views  hand-typed count, added to the YouTube views
      TikTok Views     same
-     Badge            extra tag, e.g. Trial or Promo
+     Badge            extra tag, e.g. Trial, Promo or Scripted
      Format           Square for a 1:1 card in the Short row
      Thumbnail        image path, replaces YouTube's thumbnail
      Views Text       shown instead of the view count, e.g. "Trial edit"
@@ -776,12 +776,10 @@ function renderStats(projects, clientConfig) {
 
 function makeWorkCard(project, type) {
   /* "format": "square" entries live in the short row but get a 1:1 card.
-     That only sets the shape: square cards get no Short/Long tag, so label
-     them with "badge" (e.g. "Promo") instead. */
+     No Short/Long tag on any card: the row headings already say which is
+     which. Only "badge" (e.g. "Promo") adds a tag. */
   const format   = project.format === 'square' ? 'square' : type;
   const isShort  = type === 'short';
-  const tagClass = { short: 'card-tag--short', long: 'card-tag--long' }[format];
-  const tagLabel = { short: 'Short',           long: 'Long' }[format];
   const cardMod  = `work-card--${format}`;
 
   const el = document.createElement(project.link ? 'a' : 'div');
@@ -858,7 +856,7 @@ function makeWorkCard(project, type) {
   title.className   = 'card-title';
   title.textContent = project.title;
 
-  /* One row: "Creator · 1.2M views" on the left, format tag on the right */
+  /* One row: "Creator · 1.2M views" on the left, badge (if any) on the right */
   const byline = [project.creator, project.views].filter(Boolean).join(' · ');
   const meta   = document.createElement('div');
   meta.className = 'card-meta';
@@ -870,20 +868,15 @@ function makeWorkCard(project, type) {
 
   meta.append(creator);
   /* Optional extra tag from the CSVs, e.g. "badge": "Trial".
-     "Promo" is gold, "Trial" is pink; any other badge is olive. */
+     "Promo" is gold, "Trial" is pink, "Scripted" is purple; any other
+     badge is olive. */
   if (project.badge) {
     const badge       = document.createElement('span');
     const word        = String(project.badge).trim().toLowerCase();
-    const badgeClass  = { promo: 'card-tag--promo', trial: 'card-tag--trial' }[word] || 'card-tag--badge';
+    const badgeClass  = { promo: 'card-tag--promo', trial: 'card-tag--trial', scripted: 'card-tag--scripted' }[word] || 'card-tag--badge';
     badge.className   = `card-tag ${badgeClass}`;
     badge.textContent = project.badge;
     meta.append(badge);
-  }
-  if (tagLabel) {
-    const tag       = document.createElement('span');
-    tag.className   = `card-tag ${tagClass}`;
-    tag.textContent = tagLabel;
-    meta.append(tag);
   }
   info.append(title, meta);
 

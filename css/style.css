@@ -1099,7 +1099,7 @@ img {
   padding: 0.5rem;
 }
 
-/* Format tag — right end of the caption's creator row. Solid accent
+/* Badge tag (Promo, Trial, Scripted…) — right end of the caption's creator row. Solid accent
    outline, faint fill of the same accent. Bone text: pink and purple text
    fail AA on their own tint (checked: bone is 9:1+ on every tag). */
 .card-tag {
@@ -1117,14 +1117,6 @@ img {
   color: var(--bone);
 }
 
-.card-tag--short {
-  --tag-color: var(--gold);
-}
-
-.card-tag--long {
-  --tag-color: var(--purple);
-}
-
 .card-tag--promo {
   --tag-color: var(--gold);
 }
@@ -1137,6 +1129,11 @@ img {
 /* "badge": "Trial" */
 .card-tag--trial {
   --tag-color: var(--pink);
+}
+
+/* "badge": "Scripted" */
+.card-tag--scripted {
+  --tag-color: var(--purple);
 }
 
 /* Creator · views on the left, tag pushed to the right */
