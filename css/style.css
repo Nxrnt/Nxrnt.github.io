@@ -1403,12 +1403,61 @@ img {
   color: var(--ash);
 }
 
+/* Payment terms: one boxed row per format so they can't be skimmed past */
 .process-note {
-  font-size: 0.82rem;
-  color: var(--ash);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   padding-top: 1rem;
   border-top: 1px solid var(--grey-600);
-  line-height: 1.65;
+}
+
+.pay-term {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  background: var(--grey-800);
+  border: 1px solid var(--grey-600);
+  border-left: 3px solid var(--gold);
+  border-radius: 3px;
+  padding: 0.7rem 0.9rem;
+}
+
+/* Matches the card tag pairing: pink = short form, purple = long form */
+.pay-term--short { border-left-color: var(--pink); }
+.pay-term--long { border-left-color: var(--purple); }
+
+.pay-term dt {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.pay-term dd {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--bone);
+}
+
+.pay-term dd strong {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+@media (min-width: 640px) {
+  .pay-term {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .pay-term dt {
+    flex: 0 0 8.5rem;
+  }
 }
 
 /* Rates */
