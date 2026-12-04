@@ -526,6 +526,11 @@ img {
   --clip-rgb: 155, 93, 229;
 }
 
+/* Asterisk ties the views total to the note in the Work section */
+.stat--views .stat-label::after {
+  content: '*';
+}
+
 /* Small purple text needs a lighter shade for contrast */
 .stat:nth-child(3) .stat-label {
   color: #B794F6;
@@ -852,6 +857,26 @@ img {
   color: var(--ash);
   max-width: 75ch; /* fits the whole sentence on one line on desktop */
   text-wrap: pretty; /* if it does wrap (phones), never leave one word alone */
+}
+
+/* "View counts add up YouTube, TikTok and Instagram…" */
+.work-intro:has(+ .work-views-note) {
+  margin-bottom: 0.45rem;
+}
+
+.work-views-note {
+  margin: 0 0 1.5rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: var(--ash);
+  opacity: 0.85;
+}
+
+.work-views-note::before {
+  content: '* ';
+  color: var(--gold);
 }
 
 /* One hint at a time: mouse + motion → hover; mouse + reduced motion

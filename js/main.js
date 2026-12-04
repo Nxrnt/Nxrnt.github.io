@@ -759,14 +759,15 @@ function renderStats(projects, clientConfig) {
 
   const stats = [];
   /* views only once there's a real number (locally without youtube.json it'd be tiny) */
-  if (views >= 1000) stats.push([`${shortCount(views)}+`, 'views']);
+  if (views >= 1000) stats.push([`${shortCount(views)}+`, 'views', 'stat--views']);
   if (creators)      stats.push([String(creators), creators === 1 ? 'creator' : 'creators']);
   if (edits)         stats.push([String(edits), edits === 1 ? 'edit' : 'edits']);
   if (!stats.length) return;
 
   strip.innerHTML = '';
-  stats.forEach(([value, label]) => {
-    const item = el('div', 'stat');
+  stats.forEach(([value, label, mod]) => {
+    const item = el('div', mod ? `stat ${mod}` : 'stat');
+    if (mod === 'stat--views') item.title = 'YouTube, TikTok and Instagram combined';
     item.append(el('dt', 'stat-label', label), el('dd', 'stat-value', value));
     strip.appendChild(item);
   });
