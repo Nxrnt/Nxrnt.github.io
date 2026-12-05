@@ -2113,6 +2113,25 @@ a.testimonial-name:hover {
   max-width: min(92vw, 900px);
 }
 
+/* On mobile the base info-dialog goes full-screen, which looks wrong for a
+   single image. Keep it as a floating centred panel instead. */
+@media (max-width: 680px) {
+  .shot-dialog {
+    width: auto;
+    max-width: 92vw;
+    height: auto;
+    max-height: 90dvh;
+    max-height: 90vh;
+    border-left: var(--panel-border);
+    border-right: var(--panel-border);
+    border-radius: var(--radius);
+  }
+
+  .shot-dialog .info-dialog-body {
+    padding: 0.75rem;
+  }
+}
+
 .shot-dialog-body {
   display: flex;
   justify-content: center;
