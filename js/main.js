@@ -254,7 +254,7 @@ function startCarousel(track, origCount, speed = 55) {
   }
 
   requestAnimationFrame(() => { measure(); requestAnimationFrame(tick); });
-  window.addEventListener('resize', measure, { passive: true });
+  window.addEventListener('resize', () => requestAnimationFrame(measure), { passive: true });
 
   /* Mouse: hover pauses, as before. pointerType check stops touch
      screens' emulated hover from pausing the track on every tap. */
@@ -512,24 +512,16 @@ async function fetchVideoDetails(ids) {
   return out;
 }
 
-/* Resolves true if the image loads and isn't YouTube's 120×90 "missing" placeholder */
-function imageExists(src) {
-  return new Promise(resolve => {
-    const img   = new Image();
-    img.onload  = () => resolve(img.naturalWidth > 120);
-    img.onerror = () => resolve(false);
-    img.src     = src;
-  });
-}
-
-/* Short-row cards (Shorts + square promos): YouTube's original-aspect
-   thumbnail (oardefault: 1080×1920 for Shorts, 1:1 for square videos).
-   hqdefault is 4:3 with blurred/black side fill, so it's only a fallback. */
-async function youTubeThumb(id, vertical) {
-  const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-  if (!vertical) return hq;
-  const oar = `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
-  return (await imageExists(oar)) ? oar : hq;
+/* Short cards: hqdefault (480×360, 4:3) — object-fit:cover crops it to 9:16
+   in the CSS. Long cards: mqdefault (320×180, 16:9) — fits the 16:9 card
+   exactly, no crop. mqdefault is very rarely absent; hqdefault is the fallback
+   and is set as an onerror on the <img> in makeWorkCard. */
+function youTubeThumb(id, vertical) {
+  if (vertical) return { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, fallback: null };
+  return {
+    src:      `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+    fallback: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+  };
 }
 
 /* Strip internal labels — "[UNLISTED]" and "(FOR PORTFOLIO)", any case —
@@ -720,17 +712,19 @@ async function enrichProjects(projects) {
     /* Unlisted YouTube views stay out of the total, but views elsewhere still count */
     const ytCount  = !id || unlisted ? 0 : (built[id]?.viewCount ?? parseViewText(views[id]) ?? 0);
     const combined = p.views ? null : combinedViews(p.otherViews, ytCount);
+    const yt = !p.thumb && id ? youTubeThumb(id, vertical) : null;
     return {
       ...p,
-      title:      cleanTitle(rawTitle) || (id ? 'YouTube video' : 'Untitled'),
-      creator:    p.creator || meta?.channel || '',
-      views:      p.views || combined?.text || (unlisted ? null : (id ? views[id] : null)) || null,
-      viewsSplit: combined?.split || null,
+      title:         cleanTitle(rawTitle) || (id ? 'YouTube video' : 'Untitled'),
+      creator:       p.creator || meta?.channel || '',
+      views:         p.views || combined?.text || (unlisted ? null : (id ? views[id] : null)) || null,
+      viewsSplit:    combined?.split || null,
       /* raw total for the stats strip: YouTube + other platforms; an unlisted
          video adds nothing, not even its TikTok/Instagram views */
-      viewTotal:  unlisted ? 0 : ytCount + Object.values(p.otherViews || {}).reduce((sum, n) => sum + (Number(n) || 0), 0),
-      thumb:      p.thumb   || (id ? await youTubeThumb(id, vertical) : null),
-      videoThumb: !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
+      viewTotal:     unlisted ? 0 : ytCount + Object.values(p.otherViews || {}).reduce((sum, n) => sum + (Number(n) || 0), 0),
+      thumb:         p.thumb || yt?.src || null,
+      thumbFallback: !p.thumb ? (yt?.fallback ?? null) : null,
+      videoThumb:    !p.thumb && !id && isDirectVideo(p.link) ? p.link : null,
     };
   };
 
@@ -823,6 +817,10 @@ function makeWorkCard(project, type) {
     img.height   = h;
     img.loading  = 'lazy';
     img.decoding = 'async';
+    /* HTML attribute survives cloneNode(true); JS onerror listener does not */
+    if (project.thumbFallback) {
+      img.setAttribute('onerror', `this.onerror=null;this.src='${project.thumbFallback}'`);
+    }
     thumb.appendChild(img);
   } else if (project.videoThumb) {
     /* Direct video file with no thumb: show its first frame */
@@ -2026,8 +2024,13 @@ function initShowreelPause(video) {
 function initPlayhead() {
   const bar = document.querySelector('.playhead');
   if (!bar) return;
+  /* Cache scrollHeight and update it only when the document height changes.
+     Reading scrollHeight on every scroll event forces reflow. */
+  let max = document.documentElement.scrollHeight - window.innerHeight;
+  new ResizeObserver(() => {
+    max = document.documentElement.scrollHeight - window.innerHeight;
+  }).observe(document.documentElement);
   window.addEventListener('scroll', () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
     bar.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
   }, { passive: true });
 }
