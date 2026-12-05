@@ -75,7 +75,7 @@
 		(function (root) {
 			var end = Date.parse(root.getAttribute('data-sale-end') || '');
 			var dismissed = false;
-			try { dismissed = !!sessionStorage.getItem('sale-dismissed'); } catch (e) {}
+			try { dismissed = !!sessionStorage.getItem('sale-dismissed'); } catch (e) { }
 			if (dismissed || end <= Date.now()) root.classList.remove('has-sale');
 		})(document.documentElement);
 	</script>
@@ -87,6 +87,8 @@
 	<link rel="preload" href="fonts/ibm-plex-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+	<!-- Showreel poster: load eagerly so it's visible before the video loads -->
+	<link rel="preload" href="showreel/showreel-poster.png" as="image" fetchpriority="high">
 
 	<!-- Client avatars (yt3.ggpht.com) and YouTube thumbnails (i.ytimg.com):
 	     open the connections early. Images are fetched without CORS, so no crossorigin. -->
@@ -163,10 +165,12 @@
 					</div>
 					<div class="showreel-placeholder">
 						<!-- SHOWREEL: swap placeholder for YouTube embed or <video> here -->
-						<!-- Add poster="images/showreel-poster.webp" once that file exists -->
-						<video class="showreel-video" src="videos/showreel-placeholder.mp4" autoplay muted loop
-							playsinline preload="metadata"
+						<video class="showreel-video" data-src="showreel/showreel.mp4" preload="none"
+							poster="showreel/showreel-poster.png" muted loop playsinline
 							aria-label="Showreel preview"></video>
+						<!-- Poster overlay: hides until the video fires 'playing' (no black flash) -->
+						<img class="showreel-poster-overlay" src="showreel/showreel-poster.png" alt=""
+							aria-hidden="true">
 						<div class="showreel-scanlines" aria-hidden="true"></div>
 						<!-- Pause (WCAG 2.2.2) + mute, bottom-right over the video -->
 						<div class="showreel-controls">
@@ -521,8 +525,7 @@
 		<div class="panel-bar">
 			<span class="panel-label" id="testimonial-shot-title">SCREENSHOT</span>
 			<div class="player-actions">
-				<button type="button" class="player-close" data-close-dialog
-					aria-label="Close screenshot">×</button>
+				<button type="button" class="player-close" data-close-dialog aria-label="Close screenshot">×</button>
 			</div>
 		</div>
 		<div class="info-dialog-body shot-dialog-body">

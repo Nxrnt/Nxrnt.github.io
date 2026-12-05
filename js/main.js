@@ -2041,7 +2041,7 @@ function initShowreelMute(video) {
 
   video.muted = true;
   render();
-  btn.hidden = false;
+  /* visibility is managed by initShowreel */
 
   /* Click anywhere on the video (the button included, via bubbling) toggles
      sound. The pause button stops its own clicks from reaching here. */
@@ -2073,18 +2073,73 @@ function initShowreelMute(video) {
   }
 }
 
-/* Respect reduced motion by not autoplaying (controls shown instead). */
 function initShowreel() {
-  const main = document.querySelector('.showreel-video');
-  if (!main) return;
+  const video = document.querySelector('.showreel-video');
+  if (!video) return;
 
-  initShowreelMute(main);
-  initShowreelPause(main);
+  const src = video.dataset.src;
+  if (!src) return;
 
-  /* Reduced motion: don't autoplay; the pause/play button starts it */
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    main.autoplay = false;
-    main.pause();
+  initShowreelMute(video);
+  initShowreelPause(video);
+
+  const pauseBtn = document.querySelector('.showreel-pause');
+  const muteBtn  = document.querySelector('.showreel-mute');
+  const overlay  = document.querySelector('.showreel-poster-overlay');
+
+  const hidePosterOverlay = () => {
+    if (!overlay) return;
+    overlay.style.transition = 'opacity 300ms';
+    overlay.style.opacity = '0';
+    setTimeout(() => { overlay.hidden = true; }, 300);
+  };
+
+  /* Case 5: video fails to load — keep poster visible, hide all controls */
+  video.addEventListener('error', () => {
+    if (pauseBtn) pauseBtn.hidden = true;
+    if (muteBtn)  muteBtn.hidden  = true;
+    if (overlay) { overlay.style.transition = ''; overlay.style.opacity = '1'; overlay.hidden = false; }
+  });
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saveData      = !!navigator.connection?.saveData;
+  const slowConn      = ['2g', 'slow-2g'].includes(navigator.connection?.effectiveType ?? '');
+  const noAutoplay    = reducedMotion || saveData || slowConn;
+
+  if (noAutoplay) {
+    /* Show only the play button (pause btn renders ▶ while video is paused); mute stays hidden */
+    if (pauseBtn) pauseBtn.hidden = false;
+
+    /* Capture-phase listener fires before initShowreelPause's bubble-phase play() call,
+       ensuring the src is set before the browser tries to play */
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => {
+        if (!video.src) { video.src = src; video.load(); }
+      }, { capture: true, once: true });
+    }
+
+    /* Show mute and fade out poster once the video actually starts playing */
+    video.addEventListener('playing', () => {
+      hidePosterOverlay();
+      if (muteBtn) muteBtn.hidden = false;
+    }, { once: true });
+
+  } else {
+    /* Defer load until after window load + first idle moment (Safari fallback: setTimeout 0) */
+    video.addEventListener('playing', () => {
+      hidePosterOverlay();
+      if (pauseBtn) pauseBtn.hidden = false;
+      if (muteBtn)  muteBtn.hidden  = false;
+    }, { once: true });
+
+    window.addEventListener('load', () => {
+      const go = () => { video.src = src; video.load(); video.play().catch(() => {}); };
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(go, { timeout: 2000 });
+      } else {
+        setTimeout(go, 0); /* Safari doesn't have requestIdleCallback */
+      }
+    });
   }
 }
 
@@ -2116,7 +2171,7 @@ function initShowreelPause(video) {
   });
   ['play', 'pause'].forEach(ev => video.addEventListener(ev, render));
   render();
-  btn.hidden = false;
+  /* visibility is managed by initShowreel */
 }
 
 

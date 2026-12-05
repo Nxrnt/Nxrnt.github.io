@@ -707,6 +707,17 @@ img {
   object-fit: cover;
 }
 
+/* Poster image layered over the video; JS fades it out once the video plays */
+.showreel-poster-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1; /* above video (0), below scanlines (2) and controls (3) */
+  pointer-events: none;
+}
+
 .showreel-scanlines {
   position: absolute;
   inset: 0;
