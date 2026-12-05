@@ -4,7 +4,9 @@
 
 @font-face {
   font-family: 'Rockers Bulshit';
-  src: url('../fonts/Rockers Bulshit.otf') format('opentype');
+  /* WOFF2 (85 KB) first; the original OTF (271 KB) only if WOFF2 is unsupported */
+  src: url('../fonts/rockers-bulshit.woff2') format('woff2'),
+    url('../fonts/rockers-bulshit.otf') format('opentype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -76,6 +78,28 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Metric-matched fallbacks: while Plex is loading, text is set in
+   Arial / Courier New scaled to Plex's width and line metrics, so lines
+   wrap the same and nothing jumps when Plex swaps in (CLS).
+   Numbers measured from the font files (avg. English text width + hhea). */
+@font-face {
+  font-family: 'IBM Plex Sans Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 101.2%;
+  ascent-override: 101.28%;
+  descent-override: 27.17%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono Fallback';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('Cousine');
+  size-adjust: 100%;
+  ascent-override: 102.52%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}
+
 /* =====================
    RESET
    ===================== */
@@ -122,7 +146,7 @@ html {
 }
 
 body {
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', 'IBM Plex Sans Fallback', system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.6;
   background-color: var(--black);
@@ -149,7 +173,7 @@ h3 {
 }
 
 h4 {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: 'IBM Plex Sans', 'IBM Plex Sans Fallback', sans-serif;
   font-size: 1rem;
   font-weight: 600;
   color: var(--bone);
@@ -206,8 +230,11 @@ img {
 .grain {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  /* Pre-rendered from the old SVG feTurbulence filter (fractalNoise 0.65,
+     3 octaves, greyscale), seamless 128px tile. A live filter repainted the
+     whole screen; a repeated image is one cheap composited layer. */
+  background: url('../images/grain.webp') repeat;
+  background-size: 128px 128px;
   opacity: 0.05;
   pointer-events: none;
   z-index: 999;
@@ -279,7 +306,7 @@ img {
 }
 
 .nav-list a {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.8rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -368,22 +395,33 @@ img {
    SALE BANNER
    ===================== */
 .sale-banner {
+  /* Fixed height, so the bar is the same size whatever font it's drawn in
+     and however long the countdown is: nothing under it ever moves (CLS).
+     Desktop: one line, the offer text ends in "…" if it can't fit. */
+  --sale-h: 2.25rem;
   display: none;
+  box-sizing: border-box;
+  height: var(--sale-h);
+  overflow: hidden;
   background: #1a1208;
   border-bottom: 1px solid rgba(240,160,48,0.5);
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  padding: 0.45rem 3rem;
-  min-height: 36px;
-  flex-wrap: wrap;
+  padding: 0 3rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  line-height: 1.4;
   position: relative;
 }
 
-.sale-banner.active { display: flex; }
+/* .has-sale on <html> comes from the deploy (scripts/mark-sale.mjs): the
+   empty bar holds its space from the first paint, before sale.json loads */
+.sale-banner.active,
+.has-sale .sale-banner { display: flex; }
 
 .sale-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.58rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -396,15 +434,18 @@ img {
 }
 
 .sale-text {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   color: var(--bone);
   text-align: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sale-ends {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   color: var(--ash);
   flex-shrink: 0;
@@ -412,6 +453,8 @@ img {
 
 .sale-close {
   position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   right: 1rem;
   background: none;
   border: none;
@@ -469,6 +512,14 @@ img {
   transform: translateY(0);
 }
 
+/* The hero's panels are on screen at load: show them straight away rather
+   than waiting for main.js (which runs after the data files load). Their
+   text is the page's Largest Contentful Paint. */
+.hero-section .panel {
+  opacity: 1;
+  transform: none;
+}
+
 .panel:hover {
   border-color: rgba(240, 160, 48, 0.35);
   box-shadow: var(--panel-shadow), 0 0 22px rgba(240, 160, 48, 0.08);
@@ -486,7 +537,7 @@ img {
 }
 
 .panel-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -502,7 +553,7 @@ img {
 }
 
 .panel-tc {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6rem;
   letter-spacing: 0.06em;
   color: var(--ash);
@@ -605,7 +656,7 @@ img {
 
 .stat-value {
   margin: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: clamp(1.15rem, 2.2vw, 1.5rem);
   font-weight: 500;
   line-height: 1;
@@ -614,7 +665,7 @@ img {
 }
 
 .stat-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -826,7 +877,7 @@ img {
   padding: 0.65rem 1.4rem;
   border: none;
   border-radius: var(--radius);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -895,7 +946,7 @@ h3:hover {}
 /* "View counts combine YouTube, TikTok and Instagram…": footnote under the carousels */
 .work-views-note {
   margin: 1.25rem 0 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.68rem;
   letter-spacing: 0.03em;
   line-height: 1.5;
@@ -918,7 +969,7 @@ h3:hover {}
 }
 
 .work-carousel-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -941,7 +992,7 @@ h3:hover {}
 
 .carousel-pause {
   flex-shrink: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1115,7 +1166,7 @@ h3:hover {}
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6rem;
   color: var(--grey-600);
   letter-spacing: 0.1em;
@@ -1129,7 +1180,7 @@ h3:hover {}
    fail AA on their own tint (checked: bone is 9:1+ on every tag). */
 .card-tag {
   flex-shrink: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6rem;
   font-weight: 500;
   line-height: 1.4;
@@ -1251,8 +1302,9 @@ h3:hover {}
   display: flex;
   gap: 1.25rem;
   width: max-content;
+  /* Own compositor layer: moved only with transform: translate3d() from
+     the rAF loop in main.js (startCarousel), no CSS animation */
   will-change: transform;
-  /* movement handled by rAF in main.js — no CSS animation */
 }
 
 .carousel-track.is-dragging,
@@ -1346,7 +1398,7 @@ h3:hover {}
 }
 
 .client-pfp-placeholder {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: 'IBM Plex Sans', 'IBM Plex Sans Fallback', sans-serif;
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--ash);
@@ -1356,7 +1408,7 @@ h3:hover {}
 
 .carousel-status,
 .carousel-empty {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.75rem;
   color: var(--ash);
   padding: 1rem 1.5rem;
@@ -1371,7 +1423,7 @@ h3:hover {}
 }
 
 .client-subs {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.66rem;
   line-height: 1.3;
   color: var(--ash);
@@ -1484,7 +1536,7 @@ h3:hover {}
 }
 
 .tools-list li {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.82rem;
   color: var(--ash);
   padding: 0.5rem 0.75rem;
@@ -1520,7 +1572,7 @@ h3:hover {}
 }
 
 .step-num {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   font-weight: 500;
   color: var(--gold);
@@ -1573,7 +1625,7 @@ h3:hover {}
 .pay-term--long { border-left-color: var(--purple); }
 
 .pay-term dt {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.7rem;
   font-weight: 500;
   letter-spacing: 0.1em;
@@ -1633,7 +1685,7 @@ h3:hover {}
 }
 
 .rate-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1659,7 +1711,7 @@ h3:hover {}
 }
 
 .local-time {
-  font-family: 'IBM Plex Mono', monospace !important;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace !important;
   font-size: 0.78rem;
   color: var(--pink);
   margin-top: 0.25rem;
@@ -1694,7 +1746,7 @@ h3:hover {}
 }
 
 .contact-handle {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.85rem;
   color: var(--gold);
   letter-spacing: 0.03em;
@@ -1828,7 +1880,7 @@ html:has(.info-dialog[open]) {
 }
 
 .tos-heading {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -1846,7 +1898,7 @@ html:has(.info-dialog[open]) {
 
 .footer-note {
   flex-basis: 100%;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.62rem;
   letter-spacing: 0.04em;
   color: var(--ash);
@@ -1900,7 +1952,7 @@ html:has(.info-dialog[open]) {
   right: 0.25rem;
   top: 50%;
   transform: translateY(-50%);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 1.1rem;
   color: var(--gold);
 }
@@ -2017,7 +2069,7 @@ a.testimonial-name:hover {
 }
 
 .testimonial-role {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   color: var(--ash);
 }
@@ -2031,7 +2083,7 @@ a.testimonial-name:hover {
   border: 1px solid var(--grey-600);
   border-radius: 3px;
   color: var(--ash);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2117,7 +2169,7 @@ html:has(.player[open]) {
 }
 
 .player-external {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2246,7 +2298,7 @@ html:has(.player[open]) {
 
 .player-tc {
   flex-shrink: 0;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.68rem;
   letter-spacing: 0.04em;
   color: var(--gold);
@@ -2467,7 +2519,7 @@ button.social-icon {
 }
 
 .contact-hint {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.65rem;
   letter-spacing: 0.04em;
   color: var(--ash);
@@ -2486,7 +2538,7 @@ button.social-icon {
   border: 1px solid var(--gold);
   border-radius: var(--radius);
   box-shadow: var(--panel-shadow);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.78rem;
   color: var(--bone);
   display: flex;
@@ -2544,7 +2596,7 @@ button.social-icon {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6rem;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -2622,7 +2674,7 @@ button.social-icon {
 }
 
 .footer-copy {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.72rem;
   letter-spacing: 0.05em;
   color: var(--ash);
@@ -2790,14 +2842,30 @@ button.social-icon {
     border-top: 1px solid var(--grey-800);
   }
 
-  /* Sale banner: tighter, close button stays clear of the text */
+  /* Sale banner: two fixed rows, so it can't re-wrap when the font
+     swaps or the countdown changes length.
+       [BULK DEAL] Ends in 26d 3h 2m 1s
+       Order 6 Shorts, only pay for 4.
+     Close button stays clear of the text. */
   .sale-banner {
-    gap: 0.35rem 0.75rem;
-    padding: 0.5rem 2.75rem 0.5rem 1rem;
-    justify-content: flex-start;
+    --sale-h: 3rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    gap: 0.2rem 0.75rem;
+    padding: 0 2.75rem 0 1rem;
   }
 
+  .sale-banner.active,
+  .has-sale .sale-banner { display: grid; }
+
+  .sale-label { grid-area: 1 / 1; }
+  .sale-ends  { grid-area: 1 / 2; }
+
   .sale-text {
+    grid-area: 2 / 1 / 3 / -1;
+    max-width: 100%;
     text-align: left;
   }
 

@@ -207,140 +207,251 @@ function makeClientCard(client) {
   return el;
 }
 
-/* rAF-based seamless scroll — no CSS animation */
-function startCarousel(track, origCount, speed = 55) {
-  const SPEED = speed; // px per second at 1×
-  /* Reduced motion: carousels never move on their own (can still be dragged) */
-  const reduced    = window.matchMedia('(prefers-reduced-motion: reduce)');
-  /* Header pause button sets data-paused (reduced motion starts it paused) */
-  const multiplier = () => (track.dataset.paused === 'true' ? 0 : 1);
+/* =====================================================
+   CAROUSEL MOTION: one requestAnimationFrame loop per carousel
+   (short form, long form and clients all run on this)
+
+   Performance
+   - Moves the track with transform: translate3d() only (the track has
+     will-change: transform, so it's its own compositor layer).
+   - Time-based: px per second × seconds since the last frame, so the
+     speed is the same on 60 Hz phones and 120 Hz iPads.
+   - No layout reads in the loop. The width of one set of cards is measured
+     in a ResizeObserver callback (after layout, so no forced reflow): once
+     at the start, then only when the track changes size.
+   - Seamless: the cards are duplicated once, and the position wraps with
+     modulo at the width of one set.
+   - Sleeps while off screen (IntersectionObserver), in a background tab,
+     and when at rest (cruise speed 0 and nothing moving).
+
+   Touch / mouse drag with momentum
+   - Pointer Events. The track has touch-action: pan-y, so vertical swipes
+     still scroll the page and sideways ones come here.
+   - While dragging, the track follows the finger 1:1. Velocity is
+     measured over the last ~100 ms of movement.
+   - On release it carries on at that velocity (capped), then eases back
+     to cruise speed with exponential friction (time constant 0.6 s), so a
+     hard flick glides for 1–2 s. Flicked backwards: it glides back, slows,
+     and turns round. Released slower than cruise, or held still: it eases
+     up to cruise over ~0.5 s. Nothing snaps.
+   - Moved more than 6 px: the click is cancelled, so a drag never opens
+     a video.
+   - Cruise speed is 0 while paused (Pause button, mouse over the row,
+     keyboard focus in it) and with reduced motion: dragging and flicks
+     still work, and glide to a stop.
+   ===================================================== */
+
+const MOTION = {
+  FRICTION_TAU:   0.6,  /* s: faster than cruise (or backwards) → back to cruise */
+  EASE_UP_TAU:    0.16, /* s: slower than cruise → cruise; ~0.5 s to get there */
+  MAX_V:          3000, /* px/s: cap, so a huge flick can't send it flying */
+  SAMPLE_MS:      100,  /* velocity from the last 100 ms of the drag */
+  DRAG_THRESHOLD: 6,    /* px: moved further than this = a drag, not a tap */
+  MAX_DT:         0.05, /* s: longest step per frame, so a hitch can't jump it */
+};
+
+/* Calls read() once the browser has laid el out (in a ResizeObserver
+   callback, which runs after layout), so reading sizes costs no forced
+   reflow. Resolves with what read() returns. */
+function afterLayout(el, read) {
+  return new Promise(resolve => {
+    const ro = new ResizeObserver(() => { ro.disconnect(); resolve(read()); });
+    ro.observe(el);
+  });
+}
+
+/* track: the moving row. Its first origCount children are one full set;
+   the rest are an identical copy, for the seamless wrap. */
+function startCarousel(track, origCount, speed = CAROUSEL_BASE_SPEED) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   /* Carousels with a Pause button get their reduced-motion pause from
      initCarouselPause(). One without (the clients strip) is paused here. */
   if (reduced.matches && !document.querySelector(`.carousel-pause[data-track="${track.id}"]`)) {
     track.dataset.paused = 'true';
   }
-  let pos    = 0;
-  let last   = null;
-  let paused = false;
-  let halfW  = 0;
-  let wheelPending = 0; /* wheel distance not yet scrolled; eased out in tick() */
 
-  function measure() {
-    /* offsetLeft of first clone = exact pixel distance for a seamless reset.
-       scrollWidth/2 is wrong when the track has CSS padding. */
-    const firstClone = track.children[origCount];
-    halfW = firstClone ? firstClone.offsetLeft : track.scrollWidth / 2;
+  let setW  = 0;    /* width of one set of cards: the wrap point */
+  let pos   = 0;    /* px moved, kept in 0 ≤ pos < setW */
+  let v     = 0;    /* px/s; positive = cards travel left (the normal way) */
+  let drawn = NaN;  /* last position written to the transform */
+  let wheelPending = 0; /* wheel distance still to glide (mouse/trackpad) */
+  let hover = false;
+  let focus = false;
+  let onScreen = false;
+  let rafId = 0;
+  let last  = 0;
+  let drag  = null; /* { id, startX, startPos, moved, captured, samples: [{ t, x }] } */
+  let suppressClick = false;
+
+  /* Normal speed. 0 = paused: it glides to a stop instead. */
+  const cruise = () => (track.dataset.paused === 'true' || hover || focus ? 0 : speed);
+  const wrap   = x => (setW > 0 ? ((x % setW) + setW) % setW : 0);
+
+  function render() {
+    if (pos === drawn) return;
+    drawn = pos;
+    track.style.transform = `translate3d(${-pos}px, 0, 0)`;
   }
 
-  function tick(ts) {
-    if (!paused && halfW > 0) {
-      if (last !== null) {
-        pos += SPEED * multiplier() * (ts - last) / 1000;
-        if (pos >= halfW) pos -= halfW;
-        track.style.transform = `translateX(${-pos}px)`;
+  function frame(now) {
+    rafId = 0;
+    const dt = Math.min(Math.max((now - last) / 1000, 0), MOTION.MAX_DT);
+    last = now;
+
+    if (!drag) {
+      const target = cruise();
+      /* Faster than cruise, or going backwards: friction brings it back.
+         Slower than cruise (same direction): ease up to it. */
+      const tau  = v > target || v < 0 ? MOTION.FRICTION_TAU : MOTION.EASE_UP_TAU;
+      const prev = v;
+      v = target + (v - target) * Math.exp(-dt / tau);
+      if (Math.abs(v - target) < 0.5) v = target;
+      pos += (prev + v) / 2 * dt;
+
+      /* Wheel / trackpad: cover a share of the remaining distance each frame
+         (ease-out, ~90 ms time constant) */
+      if (wheelPending) {
+        const step = Math.abs(wheelPending) < 0.5
+          ? wheelPending
+          : wheelPending * (1 - Math.exp(-dt * 1000 / 90));
+        wheelPending -= step;
+        pos += step;
       }
+      pos = wrap(pos);
     }
-    /* Smooth wheel scrolling: cover a share of the remaining distance each
-       frame (ease-out, ~90 ms time constant, frame-rate independent) */
-    if (wheelPending && last !== null) {
-      const step = Math.abs(wheelPending) < 0.5
-        ? wheelPending
-        : wheelPending * (1 - Math.exp(-(ts - last) / 90));
-      wheelPending -= step;
-      moveBy(step);
-    }
-    last = ts;
-    requestAnimationFrame(tick);
+    render();
+
+    /* At rest (nothing moving, nothing to do): stop asking for frames */
+    if (drag || v !== 0 || wheelPending || cruise() !== 0) wake();
   }
 
-  requestAnimationFrame(() => { measure(); requestAnimationFrame(tick); });
-  window.addEventListener('resize', () => requestAnimationFrame(measure), { passive: true });
+  function wake() {
+    if (rafId || !onScreen || document.hidden || setW <= 0) return;
+    if (!last || performance.now() - last > 100) last = performance.now(); /* fresh start: no jump */
+    rafId = requestAnimationFrame(frame);
+  }
 
-  /* Mouse: hover pauses, as before. pointerType check stops touch
-     screens' emulated hover from pausing the track on every tap. */
-  let hoverPaused = false;
-  const sync = () => { paused = hoverPaused || touchPaused || focusPaused; };
-  track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hoverPaused = true;  sync(); } });
-  track.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hoverPaused = false; sync(); } });
+  function sleep() {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
 
-  /* Keyboard: pause while focus is inside the carousel (WCAG 2.2.2) */
-  let focusPaused = false;
-  track.addEventListener('focusin',  () => { focusPaused = true;  sync(); });
-  track.addEventListener('focusout', e => {
-    if (!track.contains(e.relatedTarget)) { focusPaused = false; sync(); }
+  /* ---- Measuring: only when the track changes size (and once at start) ---- */
+  new ResizeObserver(() => {
+    const first = track.children[0];
+    const clone = track.children[origCount];
+    const w = first && clone ? clone.offsetLeft - first.offsetLeft : 0;
+    if (w > 0 && w !== setW) {
+      pos  = setW > 0 ? pos * w / setW : pos; /* keep the same place in the loop */
+      setW = w;
+      pos  = wrap(pos);
+      drawn = NaN;
+    }
+    wake();
+  }).observe(track);
+
+  /* ---- Run only while on screen and the tab is visible ---- */
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (onScreen) wake(); else sleep();
+  }, { rootMargin: '100px 0px' }).observe(track.parentElement || track);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sleep(); else wake();
   });
 
-  /* Touch / pen: a tap opens the card like a click (handled by the player's
-     click listener). A finger on the carousel pauses it, and it starts
-     again shortly after the finger lifts. */
-  let touchPaused = false;
-  let touchResume = null;
-  const holdTouch = () => {
-    clearTimeout(touchResume);
-    touchPaused = true;
-    sync();
-  };
-  const releaseTouch = () => {
-    clearTimeout(touchResume);
-    touchResume = setTimeout(() => { touchPaused = false; sync(); }, 1200);
-  };
+  /* Pause / Play button (data-paused) changes the cruise speed */
+  new MutationObserver(wake).observe(track, { attributes: true, attributeFilter: ['data-paused'] });
 
-  /* ---- Manual scrolling while paused (hover, keyboard focus, tap or Pause button) ----
-     Trackpad sideways swipe / Shift+wheel, mouse drag, or finger swipe. */
-  const stopped = () => paused || multiplier() === 0;
-  const moveBy  = dx => {
-    if (halfW <= 0) return;
-    pos = (((pos + dx) % halfW) + halfW) % halfW; /* wrap both ways */
-    track.style.transform = `translateX(${-pos}px)`;
-  };
+  /* Mouse over the row: glide to a stop, as before. pointerType check stops
+     touch screens' emulated hover from stopping it on every tap. */
+  track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true;  wake(); } });
+  track.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = false; wake(); } });
 
-  /* Mouse cursor over the carousel: the scroll wheel scrolls the carousel
-     instead of the page (wheel down → move right). Sideways swipes and
-     Shift+wheel work too. Touch screens never get here: they don't fire wheel. */
+  /* Keyboard focus inside the row: stop (WCAG 2.2.2). Only keyboard focus
+     (:focus-visible), so a tap or click doesn't leave it stopped. */
+  const keyboardFocus = el => { try { return el.matches(':focus-visible'); } catch { return true; } };
+  track.addEventListener('focusin', e => {
+    if (keyboardFocus(e.target)) { focus = true; wake(); }
+  });
+  track.addEventListener('focusout', e => {
+    if (!track.contains(e.relatedTarget)) { focus = false; wake(); }
+  });
+
+  /* ---- Wheel: while stopped (hover, focus or paused), the mouse wheel or a
+     sideways trackpad swipe moves the row instead of the page ---- */
   track.addEventListener('wheel', e => {
-    if (!stopped()) return;
+    if (cruise() !== 0) return;
     /* Firefox can report lines or pages instead of pixels */
-    const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? track.clientWidth : 1;
+    const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? (track.parentElement?.clientWidth || 600) : 1;
     const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
     const dx = (sideways ? e.deltaX : e.deltaY) * unit;
     if (!dx) return;
-    if (!sideways && !hoverPaused && !e.shiftKey) return; /* vertical wheel only while the mouse is over it */
+    if (!sideways && !hover && !e.shiftKey) return; /* vertical wheel only while the mouse is over it */
     e.preventDefault();
-    /* Animated (eased in tick) unless the visitor prefers reduced motion */
-    if (reduced.matches) moveBy(dx);
-    else wheelPending += dx;
+    if (reduced.matches) { pos = wrap(pos + dx); render(); }
+    else { wheelPending += dx; wake(); }
   }, { passive: false });
 
-  const DRAG_THRESHOLD = 6;
-  let drag = null;
-  let suppressClick = false;
+  /* ---- Drag (finger, pen or mouse) with momentum ---- */
+  const addSample = (t, x) => {
+    const s = drag.samples;
+    s.push({ t, x });
+    /* keep the last ~100 ms, plus one older point to measure across it */
+    while (s.length > 2 && t - s[1].t > MOTION.SAMPLE_MS) s.shift();
+  };
+
+  /* px/s over the last ~100 ms; 0 if the finger was held still */
+  const releaseVelocity = now => {
+    const s = drag.samples;
+    const newest = s[s.length - 1];
+    if (s.length < 2 || now - newest.t > MOTION.SAMPLE_MS / 2) return 0;
+    const oldest = s.find(p => newest.t - p.t <= MOTION.SAMPLE_MS) || s[0];
+    const ms = newest.t - oldest.t;
+    if (ms <= 0) return 0;
+    const vel = (oldest.x - newest.x) / ms * 1000; /* finger left → cards left → + */
+    return Math.max(-MOTION.MAX_V, Math.min(MOTION.MAX_V, vel));
+  };
 
   track.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse') holdTouch(); /* finger down = pause, so it can be swiped */
-    if (!stopped() || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    wheelPending = 0; /* grabbing it stops any wheel glide */
-    drag = { id: e.pointerId, x: e.clientX, last: e.clientX, moving: false };
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (drag || setW <= 0) return;
+    /* The finger catches the row: it stops dead under it */
+    drag = { id: e.pointerId, startX: e.clientX, startPos: pos, moved: 0, captured: false, samples: [] };
+    addSample(e.timeStamp, e.clientX);
+    v = 0;
+    wheelPending = 0;
+    wake();
   });
+
   track.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (!drag.moving) {
-      if (Math.abs(e.clientX - drag.x) < DRAG_THRESHOLD) return;
-      drag.moving = true;
+    const dx = e.clientX - drag.startX;
+    drag.moved = Math.max(drag.moved, Math.abs(dx));
+    if (!drag.captured && drag.moved > MOTION.DRAG_THRESHOLD) {
+      drag.captured = true;
       track.setPointerCapture?.(e.pointerId);
       track.classList.add('is-dragging');
     }
-    moveBy(drag.last - e.clientX);
-    drag.last = e.clientX;
+    pos = wrap(drag.startPos - dx); /* 1:1 with the finger */
+    addSample(e.timeStamp, e.clientX);
+    wake();
   });
+
   const endDrag = e => {
-    if (e.pointerType !== 'mouse') releaseTouch();
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.moving) {
+    /* pointercancel = the browser took the gesture (vertical page scroll):
+       its coordinates aren't reliable, so use the samples we have */
+    if (e.type === 'pointerup') addSample(e.timeStamp, e.clientX);
+    v = releaseVelocity(e.timeStamp);
+    if (drag.moved > MOTION.DRAG_THRESHOLD) {
       suppressClick = true; /* the click that follows a drag isn't a tap */
       setTimeout(() => { suppressClick = false; }, 0);
     }
+    if (drag.captured && track.hasPointerCapture?.(e.pointerId)) track.releasePointerCapture(e.pointerId);
     track.classList.remove('is-dragging');
     drag = null;
+    wake();
   };
   track.addEventListener('pointerup', endDrag);
   track.addEventListener('pointercancel', endDrag);
@@ -371,20 +482,26 @@ function populateCarousel(clients) {
     return;
   }
 
-  /* Append one set, measure, then repeat until the wrap is filled */
+  /* Append one set, measure it once laid out (all reads first), then
+     repeat until the wrap is filled (all writes after) */
   clients.forEach(c => track.appendChild(makeClientCard(c)));
 
-  requestAnimationFrame(() => {
-    const oneSetW = track.scrollWidth;
-    const wrapW   = track.parentElement?.offsetWidth || 900;
-    const reps    = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
+  afterLayout(track, () => ({
+    oneSetW: track.scrollWidth,
+    wrapW:   track.parentElement?.offsetWidth || 900,
+  })).then(({ oneSetW, wrapW }) => {
+    const reps = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
 
+    const extra = document.createDocumentFragment();
     for (let i = 1; i < reps; i++) {
-      clients.forEach(c => track.appendChild(makeClientCard(c)));
+      clients.forEach(c => extra.appendChild(makeClientCard(c)));
     }
+    track.appendChild(extra);
 
     const origCount = track.children.length;
-    Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
+    const copies = document.createDocumentFragment();
+    Array.from(track.children).forEach(card => copies.appendChild(card.cloneNode(true)));
+    track.appendChild(copies);
 
     startCarousel(track, origCount, CAROUSEL_BASE_SPEED);
   });
@@ -776,6 +893,20 @@ function renderStats(projects, clientConfig) {
   strip.hidden = false;
 }
 
+/* URL for srcset: forward slashes (the CSVs sometimes have Windows "\"),
+   and spaces/commas encoded, since srcset splits on them */
+const cssUrl = path => encodeURI(String(path).replace(/\\/g, '/')).replace(/,/g, '%2C');
+
+/* images/thumb/Name.webp → images/thumb/Name-300.webp; null for remote URLs.
+   Lowercase "thumb" only: GitHub Pages is case-sensitive, so a CSV path
+   spelled "Thumb" wouldn't load either. */
+function localThumb300(path) {
+  const p = String(path || '').replace(/\\/g, '/');
+  if (!/^(\.\/)?images\/thumb\//.test(p)) return null;
+  const small = p.replace(/\.(webp|png|jpe?g)$/i, '-300.webp');
+  return small === p ? null : cssUrl(small);
+}
+
 function makeWorkCard(project, type) {
   /* "format": "square" entries live in the short row but get a 1:1 card.
      No Short/Long tag on any card: the row headings already say which is
@@ -817,9 +948,21 @@ function makeWorkCard(project, type) {
     img.height   = h;
     img.loading  = 'lazy';
     img.decoding = 'async';
-    /* HTML attribute survives cloneNode(true); JS onerror listener does not */
+    /* Local Short/square thumbnails (images/thumb/, 540px wide) also have a
+       300px copy, made by scripts/make-thumbs.py: small screens at 1x take
+       that one. sizes = the card's width in css/style.css (--short-w). */
+    const small = format !== 'long' ? localThumb300(project.thumb) : null;
+    if (small) {
+      img.srcset = `${small} 300w, ${cssUrl(project.thumb)} 540w`;
+      img.sizes  = format === 'square' ? '(max-width: 680px) 283px, 354px' : '(max-width: 680px) 160px, 200px';
+    }
+    /* HTML attribute survives cloneNode(true); JS onerror listener does not.
+       Missing 300px copy (new thumbnail, not deployed yet): drop the srcset
+       and use the original. */
     if (project.thumbFallback) {
       img.setAttribute('onerror', `this.onerror=null;this.src='${project.thumbFallback}'`);
+    } else if (small) {
+      img.setAttribute('onerror', `this.onerror=null;this.removeAttribute('srcset')`);
     }
     thumb.appendChild(img);
   } else if (project.videoThumb) {
@@ -906,20 +1049,18 @@ function makeWorkCard(project, type) {
 }
 
 /* =====================================================
-   CARD PREVIEWS — muted clip over the thumbnail
-   Mouse: plays while hovered, pauses and rewinds on leave.
-   Touch: plays the preview card nearest the middle of the screen.
+   CARD PREVIEWS: muted clip over the thumbnail
+   Only on devices with a real hover (mouse / trackpad): plays while
+   hovered, pauses and rewinds on leave. Phones and tablets get none:
+   loading a video or YouTube embed while the carousel moves made them lag.
    Off with reduced motion. Clicks still go to the card (the video has
    pointer-events: none), so the player opens as before.
    ===================================================== */
 
 const previews = {
-  enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  touch:   window.matchMedia('(hover: none), (pointer: coarse)').matches,
-  current: null,       /* the card whose preview is playing */
-  visible: new Set(),  /* touch: preview cards at least partly on screen */
-  io:      null,
-  timer:   null,
+  enabled: window.matchMedia('(hover: hover)').matches
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  current: null, /* the card whose preview is playing */
 };
 
 /* YouTube preview: a muted, chrome-free embed made fresh each time (so
@@ -993,74 +1134,32 @@ function stopPreview() {
   try { video.currentTime = 0; } catch {}
 }
 
-/* Touch: of the preview cards on screen, the one whose centre is nearest
-   the viewport's centre */
-function pickCentredPreview() {
-  const cx = window.innerWidth / 2;
-  const cy = window.innerHeight / 2;
-  let best = null;
-  let bestDist = Infinity;
-  for (const card of previews.visible) {
-    const r = card.getBoundingClientRect();
-    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
-    if (d < bestDist) { bestDist = d; best = card; }
-  }
-  if (best) startPreview(best);
-  else stopPreview();
-}
-
-/* Called once per carousel after its cards (and clones) are in place */
-function observePreviews(track) {
-  if (!previews.enabled || !previews.touch) return;
-  if (!previews.io) {
-    previews.io = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (e.isIntersecting) previews.visible.add(e.target);
-        else previews.visible.delete(e.target);
-      }
-      pickCentredPreview();
-      /* Carousels keep moving without crossing thresholds, so re-check
-         on a timer while any preview card is on screen */
-      if (previews.visible.size && !previews.timer) {
-        previews.timer = setInterval(pickCentredPreview, 500);
-      } else if (!previews.visible.size && previews.timer) {
-        clearInterval(previews.timer);
-        previews.timer = null;
-      }
-    }, { threshold: [0, 0.5, 1] });
-  }
-  track.querySelectorAll('.work-card.has-preview').forEach(card => previews.io.observe(card));
-}
-
 function initCardPreviews() {
   if (!previews.enabled) return;
 
-  /* Mouse hover, delegated so carousel clones work too */
-  /* Short delay so sweeping the mouse across a row doesn't load an
+  /* Mouse hover, delegated so carousel clones work too.
+     Short delay so sweeping the mouse across a row doesn't load an
      embed for every card it passes */
-  if (!previews.touch) {
-    let hoverCard  = null;
-    let hoverTimer = null;
-    document.addEventListener('pointerover', e => {
-      if (e.pointerType !== 'mouse') return;
-      const card = e.target.closest?.('.work-card.has-preview');
-      if (!card || card === hoverCard) return;
-      hoverCard = card;
-      clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => startPreview(card), 200);
-    });
-    document.addEventListener('pointerout', e => {
-      if (!hoverCard || !hoverCard.contains(e.target) || hoverCard.contains(e.relatedTarget)) return;
-      clearTimeout(hoverTimer);
-      if (previews.current === hoverCard) stopPreview();
-      hoverCard = null;
-    });
-  }
+  let hoverCard  = null;
+  let hoverTimer = null;
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const card = e.target.closest?.('.work-card.has-preview');
+    if (!card || card === hoverCard) return;
+    hoverCard = card;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => startPreview(card), 200);
+  });
+  document.addEventListener('pointerout', e => {
+    if (!hoverCard || !hoverCard.contains(e.target) || hoverCard.contains(e.relatedTarget)) return;
+    clearTimeout(hoverTimer);
+    if (previews.current === hoverCard) stopPreview();
+    hoverCard = null;
+  });
 
-  /* Background tab: stop, and let the touch picker restart it on return */
+  /* Background tab: stop */
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopPreview();
-    else if (previews.touch) pickCentredPreview();
   });
 }
 
@@ -1080,27 +1179,31 @@ function populateWorkCarousel(projects, trackId, type, speed = 55) {
 
   projects.forEach(p => track.appendChild(makeWorkCard(p, type)));
 
-  requestAnimationFrame(() => {
-    const oneSetW = track.scrollWidth;
-    const wrapW   = track.parentElement?.offsetWidth || 900;
-
+  /* Measure once laid out (all reads first), then add the copies (all
+     writes after): no forced reflow */
+  afterLayout(track, () => ({
+    oneSetW: track.scrollWidth,
+    wrapW:   track.parentElement?.offsetWidth || 900,
+  })).then(({ oneSetW, wrapW }) => {
     /* Too few cards to fill the row: show them once, still, rather than
        looping copies (which put the same card on screen twice) */
     if (oneSetW <= wrapW) {
       track.classList.add('is-static');
-      observePreviews(track);
       return;
     }
-    const reps    = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
+    const reps = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
 
+    const extra = document.createDocumentFragment();
     for (let i = 1; i < reps; i++) {
-      projects.forEach(p => track.appendChild(makeWorkCard(p, type)));
+      projects.forEach(p => extra.appendChild(makeWorkCard(p, type)));
     }
+    track.appendChild(extra);
 
     const origCount = track.children.length;
-    Array.from(track.children).forEach(card => track.appendChild(card.cloneNode(true)));
+    const copies = document.createDocumentFragment();
+    Array.from(track.children).forEach(card => copies.appendChild(card.cloneNode(true)));
+    track.appendChild(copies);
     startCarousel(track, origCount, speed);
-    observePreviews(track);
   });
 }
 
@@ -1535,15 +1638,18 @@ function formatCountdown(ms) {
 }
 
 function initSaleBanner(sale) {
-  if (!sale?.active) return;
-  if (sessionStorage.getItem('sale-dismissed')) return;
-
   const banner = document.getElementById('sale-banner');
-  if (!banner) return;
+  /* The deploy may have reserved the bar's space (class="has-sale" on
+     <html>, see scripts/mark-sale.mjs): give it back if there's no banner */
+  const hide = () => {
+    banner?.classList.remove('active');
+    document.documentElement.classList.remove('has-sale');
+  };
+  if (!banner || !sale?.active || sessionStorage.getItem('sale-dismissed')) return hide();
 
   /* Once "ends" has passed the banner is gone, even with "active": true */
   const endDate = sale.ends ? parseLondonDatetime(sale.ends) : null;
-  if (endDate && endDate <= new Date()) return;
+  if (endDate && endDate <= new Date()) return hide();
 
   const label       = document.createElement('span');
   label.className   = 'sale-label';
@@ -1565,8 +1671,7 @@ function initSaleBanner(sale) {
       if (remaining <= 0) {
         /* Time's up while the page is open: hide the banner */
         clearInterval(timer);
-        banner.classList.remove('active');
-        syncTopOffset();
+        hide();
         return;
       }
       ends.textContent = 'Ends in ' + formatCountdown(remaining);
@@ -1580,25 +1685,24 @@ function initSaleBanner(sale) {
   close.setAttribute('aria-label', 'Dismiss');
   close.textContent = '×';
   close.addEventListener('click', () => {
-    banner.classList.remove('active');
+    hide();
     sessionStorage.setItem('sale-dismissed', '1');
-    syncTopOffset();
   });
   banner.appendChild(close);
 
   banner.classList.add('active');
-
-  syncTopOffset();
 }
 
-/* Keep --top-offset in sync so anchor scrolls clear the full sticky bar */
-function syncTopOffset() {
-  requestAnimationFrame(() => {
-    const siteTop = document.querySelector('.site-top');
-    if (siteTop) {
-      document.documentElement.style.setProperty('--top-offset', siteTop.offsetHeight + 'px');
-    }
-  });
+/* Keep --top-offset in sync so anchor scrolls clear the full sticky bar
+   (header + sale banner). A ResizeObserver hands over the new height after
+   layout, so there's no read-after-write forced reflow. */
+function initTopOffset() {
+  const siteTop = document.querySelector('.site-top');
+  if (!siteTop) return;
+  new ResizeObserver(([entry]) => {
+    const h = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
+    document.documentElement.style.setProperty('--top-offset', `${Math.round(h)}px`);
+  }).observe(siteTop);
 }
 
 
@@ -1843,7 +1947,6 @@ function initPlayer() {
   els.dialog.addEventListener('close', () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     closePlayerMedia();
-    if (previews.touch) pickCentredPreview(); /* resume the centred preview */
   });
   document.getElementById('player-close')?.addEventListener('click', () => els.dialog.close());
 
@@ -2090,6 +2193,7 @@ function initMobileNav() {
    ===================================================== */
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initTopOffset();
   initLondonClock();
   initMobileNav();
   initShowreel();

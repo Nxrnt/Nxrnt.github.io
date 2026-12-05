@@ -49,7 +49,7 @@
 				"alternateName": ["EditorNixie", "Nxrnt"],
 				"jobTitle": "Freelance Video Editor",
 				"url": "https://nxrnt.com/",
-				"image": "https://nxrnt.com/images/Avatar.webp",
+				"image": "https://nxrnt.com/images/avatar.webp",
 				"sameAs": [
 					"https://x.com/EditorNixie",
 					"https://www.youtube.com/@NixieDev"
@@ -67,11 +67,31 @@
 	}
 	</script>
 
-	<!-- Display font: self-hosted, so preload to prevent FOUT on headings -->
-	<link rel="preload" as="font" href="fonts/Rockers%20Bulshit.otf" type="font/otf" crossorigin>
-	<!-- Body font: largest subset first; browser only fetches what the page needs -->
-	<link rel="preload" as="font" href="fonts/ibm-plex-sans-var-latin.woff2" type="font/woff2" crossorigin>
-	<link rel="preload" as="font" href="fonts/ibm-plex-mono-400-latin.woff2" type="font/woff2" crossorigin>
+	<!-- Sale banner: the deploy adds class="has-sale" (and data-sale-end, the end
+	     time) to <html> while a sale is on, so the bar's space is drawn from the
+	     first paint. Sale over, or dismissed this session: take it off before
+	     anything is drawn. -->
+	<script>
+		(function (root) {
+			var end = Date.parse(root.getAttribute('data-sale-end') || '');
+			var dismissed = false;
+			try { dismissed = !!sessionStorage.getItem('sale-dismissed'); } catch (e) {}
+			if (dismissed || end <= Date.now()) root.classList.remove('has-sale');
+		})(document.documentElement);
+	</script>
+
+	<!-- Fonts used above the fold, preloaded before style.css so they start
+	     downloading with the HTML instead of after the CSS is parsed.
+	     Hrefs must match the CSS urls exactly, or they download twice. -->
+	<link rel="preload" href="fonts/rockers-bulshit.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="fonts/ibm-plex-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+	<!-- Client avatars (yt3.ggpht.com) and YouTube thumbnails (i.ytimg.com):
+	     open the connections early. Images are fetched without CORS, so no crossorigin. -->
+	<link rel="preconnect" href="https://yt3.ggpht.com">
+	<link rel="preconnect" href="https://i.ytimg.com">
 
 	<link rel="stylesheet" href="css/style.css?v=dev">
 
@@ -83,16 +103,9 @@
 
 <body>
 
-	<!-- Film grain overlay -->
-	<div class="grain" aria-hidden="true">
-		<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-			<filter id="grain-filter">
-				<feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" />
-				<feColorMatrix type="saturate" values="0" />
-			</filter>
-			<rect width="100%" height="100%" filter="url(#grain-filter)" />
-		</svg>
-	</div>
+	<!-- Film grain overlay: a small pre-rendered noise tile (images/grain.webp),
+	     repeated. Same look as the old live SVG filter, far cheaper to paint. -->
+	<div class="grain" aria-hidden="true"></div>
 
 	<!-- Scroll playhead bar -->
 	<div class="playhead" aria-hidden="true"></div>
@@ -276,7 +289,7 @@
 					<span class="panel-tc">TC 00:01:22:08</span>
 				</div>
 				<div class="panel-body about-intro-body">
-					<img src="images/Avatar.webp" alt="Nixie (EditorNixie), freelance video editor" class="about-avatar"
+					<img src="images/avatar.webp" alt="Nixie (EditorNixie), freelance video editor" class="about-avatar"
 						width="480" height="480" loading="lazy" decoding="async">
 					<div>
 						<h2 class="section-heading" id="about-heading">Hey, I'm Nixie.</h2>

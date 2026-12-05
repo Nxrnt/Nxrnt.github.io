@@ -45,6 +45,29 @@ jobs:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
         run: node scripts/fetch-youtube.mjs
 
+      # Sale on: add class="has-sale" to <html> so the banner's space is
+      # there from the first paint (no layout shift when it fills in)
+      - name: Reserve sale banner space
+        run: node scripts/mark-sale.mjs
+
+      # 300px copies of the local card thumbnails, for srcset
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Make small thumbnails
+        run: |
+          pip install --quiet pillow
+          python scripts/make-thumbs.py
+
+      # Every image/video/font path in index.html, the CSS and data/ must
+      # point to a real file with exactly that case, and use / not \.
+      # Pages is case-sensitive (macOS isn't). Fails the deploy and lists
+      # the bad paths, so the live site is left untouched.
+      - name: Check asset paths
+        run: python scripts/check-paths.py
+
       - name: Cache-bust CSS/JS with commit hash
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
 
