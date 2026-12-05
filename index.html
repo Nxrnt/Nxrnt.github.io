@@ -67,17 +67,11 @@
 	}
 	</script>
 
-	<!-- Showreel poster is the first thing painted in the hero: fetch it early -->
-	<link rel="preload" as="image" href="images/showreel-poster.webp" type="image/webp" fetchpriority="high">
-	<!-- Display font is self-hosted: preload to prevent FOUT on headings -->
+	<!-- Display font: self-hosted, so preload to prevent FOUT on headings -->
 	<link rel="preload" as="font" href="fonts/Rockers%20Bulshit.otf" type="font/otf" crossorigin>
-
-	<!-- Google Fonts -->
-	<link rel="preconnect" href="https://fonts.googleapis.com">
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link
-		href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-		rel="stylesheet">
+	<!-- Body font: largest subset first; browser only fetches what the page needs -->
+	<link rel="preload" as="font" href="fonts/ibm-plex-sans-var-latin.woff2" type="font/woff2" crossorigin>
+	<link rel="preload" as="font" href="fonts/ibm-plex-mono-400-latin.woff2" type="font/woff2" crossorigin>
 
 	<link rel="stylesheet" href="css/style.css?v=dev">
 
@@ -155,8 +149,10 @@
 						<span class="panel-tc">TC 00:00:00:00</span>
 					</div>
 					<div class="showreel-placeholder">
+						<!-- SHOWREEL: swap placeholder for YouTube embed or <video> here -->
+						<!-- Add poster="images/showreel-poster.webp" once that file exists -->
 						<video class="showreel-video" src="videos/showreel-placeholder.mp4" autoplay muted loop
-							playsinline preload="metadata" poster="images/showreel-poster.webp"
+							playsinline preload="metadata"
 							aria-label="Showreel preview"></video>
 						<div class="showreel-scanlines" aria-hidden="true"></div>
 						<!-- Pause (WCAG 2.2.2) + mute, bottom-right over the video -->
