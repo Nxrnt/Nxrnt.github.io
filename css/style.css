@@ -547,21 +547,11 @@ img {
   gap: 0.5rem;
 }
 
-@keyframes tc-pulse {
-  0%, 100% { opacity: 0.65; }
-  50%       { opacity: 0.25; }
-}
-
 .panel-tc {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6rem;
   letter-spacing: 0.06em;
-  color: var(--ash);
-  animation: tc-pulse 1.8s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panel-tc { animation: none; }
+  color: #858585; /* 4.53:1 against --grey-800; --ash was 3.57:1 at animation resting opacity */
 }
 
 .panel-body {
