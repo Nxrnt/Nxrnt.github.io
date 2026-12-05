@@ -860,43 +860,8 @@ img {
   display: inline-block;
 }
 
-/* VHS chromatic split on hover */
-@keyframes vhs-split {
-
-  0%,
-  100% {
-    text-shadow: none;
-  }
-
-  10% {
-    text-shadow: -3px 0 0 var(--pink), 3px 0 0 var(--purple);
-  }
-
-  20% {
-    text-shadow: 3px 0 0 var(--pink), -3px 0 0 var(--purple);
-  }
-
-  35% {
-    text-shadow: -2px 0 0 var(--pink), 2px 0 0 var(--purple);
-  }
-
-  45% {
-    text-shadow: none;
-  }
-
-  60% {
-    text-shadow: -3px 0 0 var(--pink), 3px 0 0 var(--purple);
-  }
-
-  70% {
-    text-shadow: none;
-  }
-}
-
 .section-heading:hover,
-h3:hover {
-  animation: vhs-split 0.4s ease;
-}
+h3:hover {}
 
 /* =====================
    WORK SECTION
@@ -2709,11 +2674,6 @@ button.social-icon {
     opacity: 1;
   }
 
-  .section-heading:hover,
-  h3:hover {
-    animation: none;
-    text-shadow: none;
-  }
 
   .panel {
     opacity: 1;
