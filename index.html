@@ -5,16 +5,16 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="description"
-		content="Fast cuts for gaming and VTuber creators. Short and long form. UK-based, works worldwide.">
+		content="Nixie (EditorNixie) is a UK-based freelance video editor for gaming and VTuber creators: fast, funny Shorts, TikToks, Reels and long-form YouTube edits.">
 	<meta name="theme-color" content="#0A0A0B">
 	<link rel="canonical" href="https://nxrnt.com/">
 	<link rel="icon" type="image/png" href="images/website-icon.png">
 	<link rel="apple-touch-icon" href="images/website-icon.png">
 
 	<!-- Open Graph -->
-	<meta property="og:title" content="EditorNixie | Video Editor">
+	<meta property="og:title" content="EditorNixie (Nixie) | Freelance Video Editor for Creators">
 	<meta property="og:description"
-		content="Fast cuts for gaming and VTuber creators. Short and long form. UK-based, works worldwide.">
+		content="Nixie (EditorNixie) is a UK-based freelance video editor for gaming and VTuber creators: fast, funny Shorts, TikToks, Reels and long-form YouTube edits.">
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://nxrnt.com/">
 	<meta property="og:site_name" content="EditorNixie">
@@ -28,13 +28,49 @@
 	<!-- Twitter / X card -->
 	<meta name="twitter:card" content="summary_large_image">
 	<meta name="twitter:site" content="@EditorNixie">
-	<meta name="twitter:title" content="EditorNixie | Video Editor">
+	<meta name="twitter:title" content="EditorNixie (Nixie) | Freelance Video Editor for Creators">
 	<meta name="twitter:description"
-		content="Fast cuts for gaming and VTuber creators. Short and long form. UK-based, works worldwide.">
+		content="Nixie (EditorNixie) is a UK-based freelance video editor for gaming and VTuber creators: fast, funny Shorts, TikToks, Reels and long-form YouTube edits.">
 	<meta name="twitter:image" content="https://nxrnt.com/images/og-image.jpg">
 	<meta name="twitter:image:alt" content="EditorNixie, video editor. Shorts and long form.">
 
-	<title>EditorNixie | Video Editor</title>
+	<title>EditorNixie (Nixie) | Freelance Video Editor for Creators</title>
+
+	<!-- Structured data for search engines: who Nixie is and what this site is.
+	     Only real, known URLs here: no placeholders, no Discord. -->
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@graph": [
+			{
+				"@type": "Person",
+				"@id": "https://nxrnt.com/#person",
+				"name": "Nixie",
+				"alternateName": ["EditorNixie", "Nxrnt"],
+				"jobTitle": "Freelance Video Editor",
+				"url": "https://nxrnt.com/",
+				"image": "https://nxrnt.com/images/Avatar.webp",
+				"sameAs": [
+					"https://x.com/EditorNixie",
+					"https://www.youtube.com/@NixieDev"
+				]
+			},
+			{
+				"@type": "WebSite",
+				"@id": "https://nxrnt.com/#website",
+				"name": "EditorNixie",
+				"alternateName": "Nixie",
+				"url": "https://nxrnt.com/",
+				"publisher": { "@id": "https://nxrnt.com/#person" }
+			}
+		]
+	}
+	</script>
+
+	<!-- Showreel poster is the first thing painted in the hero: fetch it early -->
+	<link rel="preload" as="image" href="images/showreel-poster.webp" type="image/webp" fetchpriority="high">
+	<!-- Display font is self-hosted: preload to prevent FOUT on headings -->
+	<link rel="preload" as="font" href="fonts/Rockers%20Bulshit.otf" type="font/otf" crossorigin>
 
 	<!-- Google Fonts -->
 	<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,7 +156,8 @@
 					</div>
 					<div class="showreel-placeholder">
 						<video class="showreel-video" src="videos/showreel-placeholder.mp4" autoplay muted loop
-							playsinline preload="auto" aria-label="Showreel preview"></video>
+							playsinline preload="metadata" poster="images/showreel-poster.webp"
+							aria-label="Showreel preview"></video>
 						<div class="showreel-scanlines" aria-hidden="true"></div>
 						<!-- Pause (WCAG 2.2.2) + mute, bottom-right over the video -->
 						<div class="showreel-controls">
@@ -243,7 +280,8 @@
 					<span class="panel-tc">TC 00:01:22:08</span>
 				</div>
 				<div class="panel-body about-intro-body">
-					<img src="images/Avatar.png" alt="EditorNixie" class="about-avatar">
+					<img src="images/Avatar.webp" alt="Nixie (EditorNixie), freelance video editor" class="about-avatar"
+						width="480" height="480" loading="lazy" decoding="async">
 					<div>
 						<h2 class="section-heading" id="about-heading">Hey, I'm Nixie.</h2>
 						<p class="about-intro">I'm a freelance video editor based in the UK, working with creators
@@ -287,12 +325,12 @@
 					<div class="panel-body">
 						<h3>What I use</h3>
 						<ul class="tools-list" aria-label="Software tools">
-							<li><img src="images/icons8-adobe-premiere-pro-96.png" alt="" class="tool-icon"
-									aria-hidden="true" width="28" height="28">Premiere Pro</li>
-							<li><img src="images/icons8-adobe-after-effects-96.png" alt="" class="tool-icon"
-									aria-hidden="true" width="28" height="28">After Effects</li>
-							<li><img src="images/icons8-adobe-photoshop-96.png" alt="" class="tool-icon"
-									aria-hidden="true" width="28" height="28">Photoshop</li>
+							<li><img src="images/icons8-adobe-premiere-pro-96.webp" alt="" class="tool-icon"
+									aria-hidden="true" width="28" height="28" loading="lazy">Premiere Pro</li>
+							<li><img src="images/icons8-adobe-after-effects-96.webp" alt="" class="tool-icon"
+									aria-hidden="true" width="28" height="28" loading="lazy">After Effects</li>
+							<li><img src="images/icons8-adobe-photoshop-96.webp" alt="" class="tool-icon"
+									aria-hidden="true" width="28" height="28" loading="lazy">Photoshop</li>
 						</ul>
 					</div>
 				</div>
@@ -512,7 +550,7 @@
 		</div>
 	</dialog>
 
-	<script src="js/main.js?v=dev"></script>
+	<script defer src="js/main.js?v=dev"></script>
 </body>
 
 </html>

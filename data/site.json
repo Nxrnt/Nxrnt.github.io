@@ -19,7 +19,7 @@
   "contact": [
     {
       "type": "email",
-      "value": "peter@nxrnt.com",
+      "value": "hello@nxrnt.com",
       "card": true,
       "header": true,
       "hint": "Click to email · replies within 2 days"
@@ -92,7 +92,14 @@
       "items": [
         "All pricing in USD",
         "Payment via PayPal only",
+        "Payment due within 7 days of the final version, unless we've agreed otherwise",
         "If a long-form project is cancelled after work has started, the 50% deposit isn't refunded"
+      ]
+    },
+    {
+      "heading": "Revisions",
+      "items": [
+        "Revision requests within 7 days of delivery"
       ]
     },
     {
@@ -114,7 +121,7 @@
     "sections": [
       {
         "heading": "Who I am",
-        "text": "This site belongs to Nixie (EditorNixie), a freelance video editor based in the UK. For anything privacy-related, email peter@nxrnt.com."
+        "text": "This site belongs to Nixie (EditorNixie), a freelance video editor based in the UK. For anything privacy-related, email hello@nxrnt.com."
       },
       {
         "heading": "Visit stats",
@@ -134,7 +141,7 @@
       },
       {
         "heading": "Your rights",
-        "text": "You can ask me what I hold about you, or ask me to correct or delete it, by emailing peter@nxrnt.com. If you're unhappy with how I've handled your data, you can complain to the ICO (ico.org.uk) or your local data protection authority."
+        "text": "You can ask me what I hold about you, or ask me to correct or delete it, by emailing hello@nxrnt.com. If you're unhappy with how I've handled your data, you can complain to the ICO (ico.org.uk) or your local data protection authority."
       }
     ]
   }

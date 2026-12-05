@@ -116,7 +116,7 @@ try {
 
 /* Placeholder avatar for channels without a fetched pfp.
    Checked once on load; if the file is missing, cards fall back to initials. */
-const BLANK_AVATAR = 'images/blank-avatar.png';
+const BLANK_AVATAR = 'images/blank-avatar.webp';
 let blankAvatarSrc = null;
 const blankAvatarCheck = new Promise(resolve => {
   const img   = new Image();
@@ -812,10 +812,17 @@ function makeWorkCard(project, type) {
   thumb.className = 'card-thumb';
 
   if (project.thumb) {
-    const img   = document.createElement('img');
-    img.src     = project.thumb;
-    img.alt     = '';
-    img.loading = 'lazy';
+    /* alt="" because the card's title (and aria-label) already names the
+       video. width/height give the browser the shape before it loads; CSS
+       sets the real size. */
+    const [w, h] = { short: [540, 960], long: [640, 360], square: [540, 540] }[format];
+    const img    = document.createElement('img');
+    img.src      = project.thumb;
+    img.alt      = '';
+    img.width    = w;
+    img.height   = h;
+    img.loading  = 'lazy';
+    img.decoding = 'async';
     thumb.appendChild(img);
   } else if (project.videoThumb) {
     /* Direct video file with no thumb: show its first frame */
@@ -910,7 +917,7 @@ function makeWorkCard(project, type) {
 
 const previews = {
   enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  touch:   window.matchMedia('(hover: none)').matches,
+  touch:   window.matchMedia('(hover: none), (pointer: coarse)').matches,
   current: null,       /* the card whose preview is playing */
   visible: new Set(),  /* touch: preview cards at least partly on screen */
   io:      null,
@@ -1524,7 +1531,9 @@ function formatCountdown(ms) {
   const h   = Math.floor(m / 60);
   const hr  = h % 24;
   const day = Math.floor(h / 24);
-  return (day ? day + 'd ' : '') + (hr ? hr + 'h ' : '') + (min ? min + 'm ' : '') + sec + 's';
+  /* Hours, minutes and seconds always show, even at 0 (27d 0h 35m 50s),
+     so the banner never changes shape. Only days drop off when 0. */
+  return (day ? day + 'd ' : '') + hr + 'h ' + min + 'm ' + sec + 's';
 }
 
 function initSaleBanner(sale) {
@@ -1534,7 +1543,7 @@ function initSaleBanner(sale) {
   const banner = document.getElementById('sale-banner');
   if (!banner) return;
 
-  /* If ends is set and already expired, skip the banner entirely */
+  /* Once "ends" has passed the banner is gone, even with "active": true */
   const endDate = sale.ends ? parseLondonDatetime(sale.ends) : null;
   if (endDate && endDate <= new Date()) return;
 
@@ -1553,16 +1562,19 @@ function initSaleBanner(sale) {
     ends.className = 'sale-ends';
     banner.appendChild(ends);
 
-    function tick() {
+    const tick = () => {
       const remaining = endDate - new Date();
       if (remaining <= 0) {
+        /* Time's up while the page is open: hide the banner */
+        clearInterval(timer);
         banner.classList.remove('active');
+        syncTopOffset();
         return;
       }
       ends.textContent = 'Ends in ' + formatCountdown(remaining);
-    }
+    };
+    const timer = setInterval(tick, 1000);
     tick();
-    setInterval(tick, 1000);
   }
 
   const close     = document.createElement('button');
@@ -1572,12 +1584,17 @@ function initSaleBanner(sale) {
   close.addEventListener('click', () => {
     banner.classList.remove('active');
     sessionStorage.setItem('sale-dismissed', '1');
+    syncTopOffset();
   });
   banner.appendChild(close);
 
   banner.classList.add('active');
 
-  /* Keep --top-offset in sync so anchor scrolls clear the full sticky bar */
+  syncTopOffset();
+}
+
+/* Keep --top-offset in sync so anchor scrolls clear the full sticky bar */
+function syncTopOffset() {
   requestAnimationFrame(() => {
     const siteTop = document.querySelector('.site-top');
     if (siteTop) {
@@ -1899,8 +1916,7 @@ function initPlayer() {
    SHOWREEL
    ===================================================== */
 
-/* Mute toggle — muted by default (browsers block autoplay with sound).
-   Only the main video ever plays audio; the blurred backdrop stays muted. */
+/* Mute toggle — muted by default (browsers block autoplay with sound). */
 const ICON_MUTED   = 'M3 9v6h4l5 5V4L7 9H3zm13.59 3L19 9.59 17.59 8.17 15.17 10.6 12.76 8.17 11.34 9.59 13.76 12l-2.42 2.41 1.42 1.42 2.41-2.42 2.42 2.42L19 14.41 16.59 12z';
 const ICON_UNMUTED = 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z';
 
@@ -1956,8 +1972,7 @@ function initShowreelMute(video) {
   }
 }
 
-/* Keep the blurred backdrop in step with the main video, and respect
-   reduced motion by not autoplaying (controls shown instead). */
+/* Respect reduced motion by not autoplaying (controls shown instead). */
 function initShowreel() {
   const main = document.querySelector('.showreel-video');
   if (!main) return;

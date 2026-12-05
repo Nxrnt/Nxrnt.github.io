@@ -64,21 +64,22 @@ body {
   overflow-x: clip;
 }
 
-/* Display font for big headings only — small text stays in Plex */
+/* Every heading uses the display font. Never below 28px (1.75rem):
+   small text stays in Plex. */
 h1,
-h2 {
+h2,
+h3 {
   font-family: 'Rockers Bulshit', serif;
   line-height: 1.1;
   color: var(--bone);
 }
 
+/* Panel titles: one step down from .section-heading */
 h3 {
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--gold);
-  letter-spacing: 0.01em;
+  font-size: 1.75rem;
+  font-weight: 900;
   margin-bottom: 0.5rem;
+  cursor: default;
 }
 
 h4 {
@@ -826,7 +827,8 @@ img {
   }
 }
 
-.section-heading:hover {
+.section-heading:hover,
+h3:hover {
   animation: vhs-split 0.4s ease;
 }
 
@@ -871,15 +873,16 @@ img {
 }
 
 /* One hint at a time: mouse + motion → hover; mouse + reduced motion
-   (no previews) → click; touch screens → tap */
+   (no previews) → click; touch screens → tap. Checks pointer as well as
+   hover, because some Android browsers wrongly report hover: hover. */
 .work-hint { display: none; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .work-hint--hover { display: inline; }
 }
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
   .work-hint--click { display: inline; }
 }
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .work-hint--touch { display: inline; }
 }
 
@@ -2640,7 +2643,8 @@ button.social-icon {
     opacity: 1;
   }
 
-  .section-heading:hover {
+  .section-heading:hover,
+  h3:hover {
     animation: none;
     text-shadow: none;
   }
