@@ -4,9 +4,7 @@
 
 @font-face {
   font-family: 'Rockers Bulshit';
-  /* WOFF2 (85 KB) first; the original OTF (271 KB) only if WOFF2 is unsupported */
-  src: url('../fonts/rockers-bulshit.woff2') format('woff2'),
-    url('../fonts/rockers-bulshit.otf') format('opentype');
+  src: url('../fonts/rockers-bulshit.woff2') format('woff2');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
