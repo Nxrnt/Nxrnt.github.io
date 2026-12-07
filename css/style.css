@@ -2073,6 +2073,17 @@ a.testimonial-name:hover {
   color: var(--ash);
 }
 
+/* "2025–26 · Back since Dec 2026": working history, in the lead accent so
+   a returning client stands out (gold on --grey-800 passes AA) */
+.testimonial-history {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-top: 0.15rem;
+}
+
 .testimonial-shot-btn {
   margin-left: auto;
   flex-shrink: 0;

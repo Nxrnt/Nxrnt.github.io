@@ -1484,7 +1484,9 @@ function renderFaq(faq) {
 
 /* Testimonials — data/testimonials.json. Panel stays hidden while empty.
    With "channel" set to a YouTube URL, name / subs / pfp / link are fetched
-   like the client carousel. Anything filled in by hand wins over the API. */
+   like the client carousel. Anything filled in by hand wins over the API.
+   Optional "history": a short line under the name about the working
+   relationship, e.g. "2025–26 · Back since Dec 2026" for a returning client. */
 function makeTestimonial(t, ch) {
   const name   = t.name   || ch?.name || placeholderClient(t.channel).name;
   const role   = t.role   || ch?.subs || '';
@@ -1510,6 +1512,7 @@ function makeTestimonial(t, ch) {
   if (link) { label.href = link; label.target = '_blank'; label.rel = 'noopener noreferrer'; }
   who.appendChild(label);
   if (role) who.appendChild(el('span', 'testimonial-role', role));
+  if (t.history) who.appendChild(el('span', 'testimonial-history', t.history));
 
   cap.append(avatar, who);
 
