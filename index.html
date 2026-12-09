@@ -80,10 +80,34 @@
 		})(document.documentElement);
 	</script>
 
+	<!-- Motion: <html data-motion="reduce|full"> is the one source of truth for
+	     CSS and js/main.js. Set before first paint: the visitor's saved choice
+	     (footer "Reduce motion" switch, localStorage "motion-pref") if they made
+	     one, otherwise the OS setting, which is followed live until they choose. -->
+	<script>
+		(function (root) {
+			var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+			function saved() {
+				try { var v = localStorage.getItem('motion-pref'); return v === 'reduce' || v === 'full' ? v : null; }
+				catch (e) { return null; }
+			}
+			function apply() {
+				root.setAttribute('data-motion', saved() || (mq && mq.matches ? 'reduce' : 'full'));
+			}
+			apply();
+			if (mq) {
+				var onChange = function () { if (!saved()) apply(); };
+				if (mq.addEventListener) mq.addEventListener('change', onChange);
+				else if (mq.addListener) mq.addListener(onChange);
+			}
+		})(document.documentElement);
+	</script>
+
 	<!-- Fonts used above the fold, preloaded before style.css so they start
 	     downloading with the HTML instead of after the CSS is parsed.
 	     Hrefs must match the CSS urls exactly, or they download twice. -->
 	<link rel="preload" href="fonts/rockers-bulshit.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="fonts/NotablyAbsent.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="fonts/ibm-plex-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="fonts/ibm-plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="preload" href="fonts/ibm-plex-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -151,7 +175,7 @@
 	<main id="top">
 
 		<!-- ===================== HERO ===================== -->
-		<section class="page-section hero-section" aria-label="Introduction" data-section="intro">
+		<section class="page-section hero-section" aria-label="Welcome" data-section="intro">
 			<div class="hero-layout">
 
 				<!-- SHOWREEL PANEL -->
@@ -183,19 +207,24 @@
 				</div>
 				<!-- END SHOWREEL -->
 
-				<!-- INTRO PANEL -->
+				<!-- HERO PANEL (opening panel, sits beside the showreel) -->
 				<div class="panel intro-panel">
 					<div class="panel-bar">
-						<span class="panel-label">00 / INTRO</span>
+						<span class="panel-label">00 / COLD OPEN</span>
 						<span class="panel-tc" aria-hidden="true">TC 00:00:00:12</span>
 					</div>
 					<div class="panel-body intro-body">
 						<h1 class="hero-heading">I cut things.</h1>
-						<p class="hero-desc">I'm Nixie, a freelance editor for content creators. I turn your recordings
-							and streams into tight, fast-paced videos
-							with clean captions and jokes that land.</p>
-						<a href="#contact" class="btn btn-primary" data-umami-event="Nav click"
-							data-umami-event-section="contact" data-umami-event-from="hero button">Contact me →</a>
+						<p class="hero-desc">Mostly the boring bits. I keep the moments that get people pausing,
+							replaying and sending them to their mates.</p>
+						<div class="hero-actions">
+							<a href="#contact" class="btn btn-primary" data-umami-event="Nav click"
+								data-umami-event-section="contact" data-umami-event-from="hero button">Book an edit
+								<span aria-hidden="true">→</span></a>
+							<a href="#work" class="btn btn-ghost" data-umami-event="Nav click"
+								data-umami-event-section="work" data-umami-event-from="hero button">Watch the work <span
+									aria-hidden="true">↓</span></a>
+						</div>
 						<p class="local-time"><span class="reply-label">My time:</span> <span id="london-clock"></span>
 							<span class="reply-label">(London, UK)</span>
 						</p>
@@ -368,16 +397,22 @@
 		<!-- ===================== DETAILS ===================== -->
 		<section class="page-section" id="details" data-section="details" aria-labelledby="details-heading">
 
-			<!-- Rates + turnaround -->
+			<!-- Rates + turnaround, styled as an export queue -->
 			<div class="panel">
 				<div class="panel-bar">
 					<span class="panel-label">03 / DETAILS</span>
 					<span class="panel-tc" aria-hidden="true">TC 00:02:10:00</span>
 				</div>
 				<div class="panel-body">
-					<h2 class="section-heading" id="details-heading">The details.</h2>
-					<!-- Rendered by js/main.js from data/site.json -->
-					<div class="rates-row" id="rates-row"></div>
+					<h2 class="section-heading" id="details-heading">Pick your preset.</h2>
+					<div class="queue-panel">
+						<div class="queue-bar">
+							<span class="queue-title" id="queue-title">EXPORT QUEUE</span>
+							<span class="queue-count" id="queue-count" aria-hidden="true"></span>
+						</div>
+						<!-- Rendered by js/main.js from data/site.json ("rates") -->
+						<ol class="export-queue" id="rates-row" aria-labelledby="queue-title"></ol>
+					</div>
 				</div>
 			</div>
 
@@ -465,25 +500,48 @@
 		<!-- ===================== CONTACT ===================== -->
 		<section class="page-section" id="contact" data-section="contact" aria-labelledby="contact-heading">
 
-			<div class="panel">
+			<div class="panel cta-panel">
 				<div class="panel-bar">
 					<span class="panel-label">04 / CONTACT</span>
 					<span class="panel-tc" aria-hidden="true">TC 00:03:20:00</span>
 				</div>
-				<div class="panel-body">
-					<h2 class="section-heading" id="contact-heading">Send it over.</h2>
-					<p>Tell me what you make and what you need edited. I'll reply with a quote.</p>
+				<div class="panel-body cta-body">
 
-					<!-- Rendered by js/main.js from data/site.json ("brief") -->
-					<div class="brief" id="brief" hidden>
-						<h3>What to send</h3>
-						<ul class="brief-list" id="brief-list" aria-label="What to include in your message"></ul>
+					<img src="images/website-icon.png" alt="" aria-hidden="true" class="cta-avatar" loading="lazy"
+						decoding="async">
+
+					<h2 class="section-heading cta-heading" id="contact-heading">Let's cut something.</h2>
+					<p class="cta-sub">I'm open to new clients. DM me on Discord or X and let's talk about your next
+						video.</p>
+
+					<div class="cta-buttons">
+						<a href="https://discord.com/users/511519454098620418" class="btn btn-discord" target="_blank"
+							rel="noopener noreferrer" data-umami-event="Contact click"
+							data-umami-event-platform="discord">
+							<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="currentColor">
+								<path
+									d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
+							</svg>
+							Message on Discord
+						</a>
+						<a href="https://x.com/EditorNixie" class="btn btn-x" target="_blank" rel="noopener noreferrer"
+							data-umami-event="Contact click" data-umami-event-platform="x">
+							<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="currentColor">
+								<path
+									d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.26 5.634 5.904-5.634zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+							</svg>
+							DM on X
+						</a>
 					</div>
+
+					<a href="mailto:hello@nxrnt.com" class="cta-email" data-umami-event="Contact click"
+						data-umami-event-platform="email">or email hello@nxrnt.com</a>
+
+					<img src="images/cat.gif" alt="" aria-hidden="true" class="cta-cat" width="80">
+
 				</div>
 			</div>
 
-			<!-- Rendered by js/main.js from data/site.json -->
-			<div class="contact-links" id="contact-links"></div>
 		</section>
 
 	</main>
@@ -498,6 +556,15 @@
 						data-umami-event="Nav click" data-umami-event-section="privacy"
 						data-umami-event-from="footer">Privacy</a></span></span>
 			<nav class="footer-socials" id="footer-socials" aria-label="Footer social links"></nav>
+			<!-- Reduce motion switch: wired up (and shown) by js/main.js initMotionToggle().
+			     data-umami-event-state is the state the click switches TO (main.js keeps it
+			     up to date, because Umami reads it before the click handler runs). -->
+			<button type="button" class="motion-toggle" id="motion-toggle" role="switch" aria-checked="false"
+				data-umami-event="Motion toggle" data-umami-event-state="reduce" hidden>
+				<span class="motion-toggle-label">Reduce motion</span>
+				<span class="motion-toggle-track" aria-hidden="true"><span class="motion-toggle-thumb"></span></span>
+				<span class="motion-toggle-state" aria-hidden="true">Off</span>
+			</button>
 			<p class="footer-note">This site uses cookieless analytics to count visits. Tool icons by <a
 					href="https://icons8.com" target="_blank" rel="noopener noreferrer" class="footer-link">Icons8</a>.
 			</p>

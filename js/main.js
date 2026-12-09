@@ -11,6 +11,71 @@ let ytData = { channels: {}, videos: {} };
 
 
 /* =====================================================
+   MOTION PREFERENCE
+   <html data-motion="reduce|full"> is the one source of truth. The inline
+   script in index.html's <head> sets it before first paint (saved choice,
+   else the OS setting, followed live). The footer switch changes it. Code
+   reads reducedMotion() and reacts to changes with onMotionChange(); the
+   CSS uses html[data-motion="reduce"] selectors. Never check the
+   prefers-reduced-motion media query directly.
+   ===================================================== */
+
+const MOTION_PREF_KEY = 'motion-pref';
+
+function reducedMotion() {
+  return document.documentElement.dataset.motion === 'reduce';
+}
+
+/* fn(reduced) runs whenever data-motion changes (switch or OS setting) */
+const motionListeners = [];
+function onMotionChange(fn) {
+  motionListeners.push(fn);
+}
+new MutationObserver(() => {
+  const reduced = reducedMotion();
+  motionListeners.forEach(fn => { try { fn(reduced); } catch (err) { console.error(err); } });
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+
+/* Footer "Reduce motion" switch (role="switch"). Saves the choice, so the
+   OS setting no longer applies on this browser. */
+function initMotionToggle() {
+  const btn = document.getElementById('motion-toggle');
+  if (!btn) return;
+  const state = btn.querySelector('.motion-toggle-state');
+
+  const render = () => {
+    const reduced = reducedMotion();
+    btn.setAttribute('aria-checked', String(reduced));
+    if (state) state.textContent = reduced ? 'On' : 'Off';
+    /* What a click switches TO: Umami reads this in its own click listener,
+       which runs before the one below */
+    btn.dataset.umamiEventState = reduced ? 'full' : 'reduce';
+  };
+
+  btn.addEventListener('click', () => {
+    const next = reducedMotion() ? 'full' : 'reduce';
+    try { localStorage.setItem(MOTION_PREF_KEY, next); } catch {} /* storage blocked: still works this visit */
+    document.documentElement.setAttribute('data-motion', next);
+  });
+  onMotionChange(render);
+  render();
+  btn.hidden = false;
+}
+
+/* The hero heading flickers once on load and never again: once it has
+   played (or motion changes, or the page opens with reduced motion), it's
+   switched off for good, so turning motion back on doesn't replay it. */
+function initHeadingFlicker() {
+  const heading = document.querySelector('.hero-heading');
+  if (!heading) return;
+  const done = () => heading.classList.add('flicker-done');
+  if (reducedMotion()) { done(); return; }
+  heading.addEventListener('animationend', done, { once: true });
+  onMotionChange(done);
+}
+
+
+/* =====================================================
    ANALYTICS — Umami Cloud (cookieless)
    Contact links use data-umami-event attributes. Showreel and project
    plays are tracked from code so only real plays count (not taps that
@@ -263,11 +328,14 @@ function afterLayout(el, read) {
 /* track: the moving row. Its first origCount children are one full set;
    the rest are an identical copy, for the seamless wrap. */
 function startCarousel(track, origCount, speed = CAROUSEL_BASE_SPEED) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   /* Carousels with a Pause button get their reduced-motion pause from
-     initCarouselPause(). One without (the clients strip) is paused here. */
-  if (reduced.matches && !document.querySelector(`.carousel-pause[data-track="${track.id}"]`)) {
-    track.dataset.paused = 'true';
+     initCarouselPause(). One without (the clients strip) follows the motion
+     setting here: cruise speed 0 with reduced motion. Dragging and flicks
+     still work either way. */
+  if (!document.querySelector(`.carousel-pause[data-track="${track.id}"]`)) {
+    const follow = reduced => { track.dataset.paused = String(reduced); };
+    follow(reducedMotion());
+    onMotionChange(follow);
   }
 
   let setW  = 0;    /* width of one set of cards: the wrap point */
@@ -552,14 +620,15 @@ async function initClients(clientConfig) {
 const CAROUSEL_BASE_SPEED = 80;
 
 /* Pause / play button in each carousel header (WCAG 2.2.2).
-   Reduced motion: carousels start paused; the button shows Play. */
+   Reduced motion: carousels stop (cruise speed 0) and the button shows
+   Play; the visitor can still press Play. Back to full motion: they start
+   again, unless the visitor last pressed Pause themselves. */
 function initCarouselPause() {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('.carousel-pause[data-track]').forEach(btn => {
     const track = document.getElementById(btn.dataset.track);
     if (!track) return;
     const name = (btn.getAttribute('aria-label') || '').replace(/^Pause /, '');
-    if (reduced) track.dataset.paused = 'true';
+    let userPaused = false; /* the visitor's own last Pause/Play press */
 
     const render = () => {
       const paused = track.dataset.paused === 'true';
@@ -567,11 +636,17 @@ function initCarouselPause() {
       btn.setAttribute('aria-label', `${paused ? 'Play' : 'Pause'} ${name}`);
       btn.setAttribute('aria-pressed', String(paused));
     };
+    const follow = reduced => {
+      track.dataset.paused = String(reduced || userPaused);
+      render();
+    };
     btn.addEventListener('click', () => {
       track.dataset.paused = track.dataset.paused === 'true' ? 'false' : 'true';
+      userPaused = track.dataset.paused === 'true';
       render();
     });
-    render();
+    follow(reducedMotion());
+    onMotionChange(follow);
     btn.hidden = false;
   });
 }
@@ -1053,13 +1128,13 @@ function makeWorkCard(project, type) {
    Only on devices with a real hover (mouse / trackpad): plays while
    hovered, pauses and rewinds on leave. Phones and tablets get none:
    loading a video or YouTube embed while the carousel moves made them lag.
-   Off with reduced motion. Clicks still go to the card (the video has
+   Off with reduced motion (checked on each hover, so the footer switch
+   applies at once). Clicks still go to the card (the video has
    pointer-events: none), so the player opens as before.
    ===================================================== */
 
 const previews = {
-  enabled: window.matchMedia('(hover: hover)').matches
-        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  enabled: window.matchMedia('(hover: hover)').matches, /* real hover: mouse / trackpad */
   current: null, /* the card whose preview is playing */
 };
 
@@ -1105,7 +1180,7 @@ function startYouTubePreview(card) {
 function startPreview(card) {
   if (previews.current === card) return;
   stopPreview();
-  if (!card) return;
+  if (!card || reducedMotion()) return;
   if (card.dataset.previewYt) {
     previews.current = card;
     startYouTubePreview(card);
@@ -1160,6 +1235,13 @@ function initCardPreviews() {
   /* Background tab: stop */
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopPreview();
+  });
+
+  /* Reduced motion switched on mid-preview: stop it */
+  onMotionChange(reduced => {
+    if (!reduced) return;
+    clearTimeout(hoverTimer);
+    stopPreview();
   });
 }
 
@@ -1219,24 +1301,55 @@ function el(tag, className, text) {
   return node;
 }
 
+/* Details section: each rate is an export-queue item. Progress bars are
+   sized by turnaroundDays relative to the longest preset, and fill once
+   when the queue scrolls into view (CSS shows them full with reduced motion). */
 function renderRates(rates) {
-  const row = document.getElementById('rates-row');
-  if (!row) return;
-  row.innerHTML = '';
-  rates.forEach(rate => {
-    const block = el('div', 'rate-block');
-    const grid  = el('div', 'rate-grid');
-    [['Pricing', rate.price, 'rate-price'],
-     ['Turnaround', rate.turnaround, 'rate-price rate-block--turnaround']]
-      .forEach(([label, value, cls]) => {
-        if (!value) return;
-        const item = el('div', 'rate-item');
-        item.append(el('span', 'rate-label', label), el('span', cls, value));
-        grid.appendChild(item);
-      });
-    block.append(el('h3', null, rate.name), grid);
-    row.appendChild(block);
+  const queue = document.getElementById('rates-row');
+  if (!queue) return;
+  queue.innerHTML = '';
+
+  const count = document.getElementById('queue-count');
+  if (count) count.textContent = `${rates.length} ITEM${rates.length === 1 ? '' : 'S'}`;
+
+  const maxDays = Math.max(1, ...rates.map(r => Number(r.turnaroundDays) || 0));
+
+  rates.forEach((rate, i) => {
+    const item = el('li', 'queue-item');
+    item.style.setProperty('--i', i);
+
+    const icon = el('span', 'queue-icon', '▶');
+    icon.setAttribute('aria-hidden', 'true');
+    item.append(icon, el('h3', 'queue-name', rate.name));
+    if (rate.format)   item.appendChild(el('span', 'queue-format', rate.format));
+    if (rate.price)    item.appendChild(el('span', 'queue-price', rate.price));
+    if (rate.includes) item.appendChild(el('p', 'queue-includes', rate.includes));
+
+    if (rate.turnaround) {
+      const days = Number(rate.turnaroundDays) || 0;
+      const bar  = el('span', 'queue-progress');
+      bar.setAttribute('aria-hidden', 'true'); // the turnaround text says the same
+      const fill = el('span', 'queue-progress-fill');
+      fill.style.setProperty('--fill', days ? days / maxDays : 1);
+      bar.appendChild(fill);
+
+      const turn = el('span', 'queue-turnaround');
+      turn.append(el('span', 'sr-only', 'Turnaround: '), rate.turnaround);
+      item.append(bar, turn);
+    }
+    queue.appendChild(item);
   });
+
+  // Fill the bars once, the first time the queue is on screen
+  const panel = queue.closest('.queue-panel');
+  if (!panel || !('IntersectionObserver' in window)) { panel?.classList.add('is-playing'); return; }
+  const obs = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) {
+      panel.classList.add('is-playing');
+      obs.disconnect();
+    }
+  }, { threshold: 0.4 });
+  obs.observe(panel);
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -2098,52 +2211,65 @@ function initShowreel() {
   };
 
   /* Case 5: video fails to load — keep poster visible, hide all controls */
+  let failed = false;
   video.addEventListener('error', () => {
+    failed = true;
     if (pauseBtn) pauseBtn.hidden = true;
     if (muteBtn)  muteBtn.hidden  = true;
     if (overlay) { overlay.style.transition = ''; overlay.style.opacity = '1'; overlay.hidden = false; }
   });
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const saveData      = !!navigator.connection?.saveData;
-  const slowConn      = ['2g', 'slow-2g'].includes(navigator.connection?.effectiveType ?? '');
-  const noAutoplay    = reducedMotion || saveData || slowConn;
+  const saveData   = !!navigator.connection?.saveData;
+  const slowConn   = ['2g', 'slow-2g'].includes(navigator.connection?.effectiveType ?? '');
+  const noAutoplay = () => reducedMotion() || saveData || slowConn;
 
-  if (noAutoplay) {
-    /* Show only the play button (pause btn renders ▶ while video is paused); mute stays hidden */
+  /* The video file loads only when it's about to play */
+  const ensureSrc = () => {
+    if (video.getAttribute('src')) return;
+    video.src = src;
+    video.load();
+  };
+  /* Capture phase: runs before initShowreelPause's play(), so the src is
+     set before the browser tries to play */
+  if (pauseBtn) pauseBtn.addEventListener('click', ensureSrc, { capture: true });
+
+  /* Fade out the poster and show both buttons once it actually plays */
+  video.addEventListener('playing', () => {
+    hidePosterOverlay();
     if (pauseBtn) pauseBtn.hidden = false;
+    if (muteBtn)  muteBtn.hidden  = false;
+  }, { once: true });
 
-    /* Capture-phase listener fires before initShowreelPause's bubble-phase play() call,
-       ensuring the src is set before the browser tries to play */
-    if (pauseBtn) {
-      pauseBtn.addEventListener('click', () => {
-        if (!video.src) { video.src = src; video.load(); }
-      }, { capture: true, once: true });
+  /* Autoplay (muted): never with reduced motion or a data-saving / slow
+     connection, and never after the visitor paused it themselves */
+  const autoplay = () => {
+    if (failed || noAutoplay() || video.dataset.userPaused === 'true') return;
+    ensureSrc();
+    video.play().catch(() => {});
+  };
+
+  /* No autoplay: show only the play button (it renders ▶ while paused) */
+  if (noAutoplay() && pauseBtn) pauseBtn.hidden = false;
+
+  /* Defer load until after window load + first idle moment (Safari fallback: setTimeout 0) */
+  window.addEventListener('load', () => {
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(autoplay, { timeout: 2000 });
+    } else {
+      setTimeout(autoplay, 0); /* Safari doesn't have requestIdleCallback */
     }
+  });
 
-    /* Show mute and fade out poster once the video actually starts playing */
-    video.addEventListener('playing', () => {
-      hidePosterOverlay();
-      if (muteBtn) muteBtn.hidden = false;
-    }, { once: true });
-
-  } else {
-    /* Defer load until after window load + first idle moment (Safari fallback: setTimeout 0) */
-    video.addEventListener('playing', () => {
-      hidePosterOverlay();
-      if (pauseBtn) pauseBtn.hidden = false;
-      if (muteBtn)  muteBtn.hidden  = false;
-    }, { once: true });
-
-    window.addEventListener('load', () => {
-      const go = () => { video.src = src; video.load(); video.play().catch(() => {}); };
-      if (typeof requestIdleCallback === 'function') {
-        requestIdleCallback(go, { timeout: 2000 });
-      } else {
-        setTimeout(go, 0); /* Safari doesn't have requestIdleCallback */
-      }
-    });
-  }
+  /* Motion switched: reduced → pause and show the play button;
+     full → play again (autoplay() skips it if the visitor paused it) */
+  onMotionChange(reduced => {
+    if (reduced) {
+      if (!video.paused) { video.autoplay = false; video.pause(); }
+      if (pauseBtn && !failed) pauseBtn.hidden = false;
+    } else if (video.paused && document.readyState === 'complete') {
+      autoplay();
+    }
+  });
 }
 
 /* Pause / play button (WCAG 2.2.2: moving content needs a pause control) */
@@ -2169,8 +2295,10 @@ function initShowreelPause(video) {
 
   btn.addEventListener('click', e => {
     e.stopPropagation(); /* the frame's own click toggles sound, not playback */
-    if (video.paused) { video.autoplay = true; video.play().catch(() => {}); }
-    else              { video.autoplay = false; video.pause(); }
+    /* userPaused: the visitor's own choice, so turning motion back on
+       doesn't restart a showreel they paused (see initShowreel) */
+    if (video.paused) { video.dataset.userPaused = 'false'; video.autoplay = true; video.play().catch(() => {}); }
+    else              { video.dataset.userPaused = 'true'; video.autoplay = false; video.pause(); }
   });
   ['play', 'pause'].forEach(ev => video.addEventListener(ev, render));
   render();
@@ -2201,12 +2329,12 @@ function initPlayhead() {
    PANEL SCROLL FADE-IN
    ===================================================== */
 
+/* Always watched, even with reduced motion: the CSS shows every panel then
+   (html[data-motion="reduce"] .panel), and panels keep getting .in-view as
+   they're scrolled to, so switching back to full motion never hides a
+   panel already on screen; only ones not reached yet fade in. */
 function initScrollFade() {
   const panels = document.querySelectorAll('.panel');
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    panels.forEach(p => p.classList.add('in-view'));
-    return;
-  }
   const obs = new IntersectionObserver((entries) => {
     entries.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('in-view'); obs.unobserve(e.target); }
@@ -2251,6 +2379,8 @@ function initMobileNav() {
    ===================================================== */
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initMotionToggle();
+  initHeadingFlicker();
   initTopOffset();
   initLondonClock();
   initMobileNav();

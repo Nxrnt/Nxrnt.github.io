@@ -7,13 +7,19 @@
   "rates": [
     {
       "name": "Short form",
+      "format": "Shorts · TikTok · Reels (9:16)",
+      "includes": "Cuts, captions, memes and simple effects",
       "price": "from $20 USD",
-      "turnaround": "~2 days"
+      "turnaround": "2 days",
+      "turnaroundDays": 2
     },
     {
       "name": "Long form",
+      "format": "VOD or recording → 10–20 min YouTube video",
+      "includes": "Same style, full-length. 50% upfront.",
       "price": "from $100 USD",
-      "turnaround": "~1 week"
+      "turnaround": "1 week",
+      "turnaroundDays": 7
     }
   ],
   "contact": [
@@ -137,7 +143,7 @@
       },
       {
         "heading": "Cookies and storage",
-        "text": "This site doesn't set cookies. If you close the sale banner, your browser remembers that only until you close the tab."
+        "text": "This site doesn't set cookies. If you close the sale banner, your browser remembers that only until you close the tab. If you use the Reduce motion toggle, your choice is saved in your browser so it's remembered next visit. Nothing is sent to me."
       },
       {
         "heading": "Your rights",
