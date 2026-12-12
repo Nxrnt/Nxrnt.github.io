@@ -917,6 +917,11 @@ img {
   transform: translateY(-1px);
 }
 
+/* Throne wishlist link, under the About intro */
+.about-wishlist {
+  margin-top: 0.5rem;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
