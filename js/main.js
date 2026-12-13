@@ -1508,6 +1508,11 @@ function renderContacts(contacts) {
       path.setAttribute('d', type.icon);
       svg.appendChild(path);
       a.appendChild(svg);
+      /* Footer: icon + handle written out (header stays icon-only) */
+      if (nav.id === 'footer-socials') {
+        a.appendChild(el('span', 'footer-contact-handle', handle));
+        if (type.copy) a.appendChild(el('span', 'footer-contact-note', 'click to copy'));
+      }
       nav.appendChild(a);
     });
   });

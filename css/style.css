@@ -111,6 +111,14 @@
   padding: 0;
 }
 
+/* No one-word last lines in running text */
+p,
+li,
+dd,
+blockquote {
+  text-wrap: pretty;
+}
+
 /* =====================
    DESIGN TOKENS
    ===================== */
@@ -425,7 +433,7 @@ img {
 
 .sale-label {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   font-weight: 500;
@@ -449,7 +457,7 @@ img {
 
 .sale-ends {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   color: var(--ash);
   flex-shrink: 0;
 }
@@ -541,7 +549,7 @@ img {
 
 .panel-label {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ash);
@@ -552,7 +560,7 @@ img {
 
 .panel-tc {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.06em;
   color: #858585; /* 4.53:1 against --grey-800; --ash was 3.57:1 at animation resting opacity */
 }
@@ -623,7 +631,6 @@ img {
   padding: 0.55rem 0.8rem;
   background: rgba(var(--clip-rgb), 0.12);
   border: 1px solid rgba(var(--clip-rgb), 0.55);
-  border-left: 3px solid var(--clip);
   border-radius: 3px;
 }
 
@@ -659,7 +666,7 @@ img {
 
 .stat-label {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--clip);
@@ -979,11 +986,16 @@ h3:hover {}
 .work-views-note {
   margin: 1.25rem 0 0;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.03em;
   line-height: 1.5;
   color: var(--ash);
   opacity: 0.85;
+}
+
+/* One short sentence: let it run the full width rather than the body-text cap */
+.panel-body .work-views-note {
+  max-width: none;
 }
 
 /* One hint at a time: mouse + motion → hover; mouse + reduced motion
@@ -1000,7 +1012,7 @@ h3:hover {}
 
 .work-carousel-label {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ash);
@@ -1023,7 +1035,7 @@ h3:hover {}
 .carousel-pause {
   flex-shrink: 0;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ash);
@@ -1197,7 +1209,7 @@ h3:hover {}
   align-items: center;
   justify-content: center;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   color: var(--grey-600);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1211,7 +1223,7 @@ h3:hover {}
 .card-tag {
   flex-shrink: 0;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.1em;
@@ -1454,7 +1466,7 @@ h3:hover {}
 
 .client-subs {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.66rem;
+  font-size: 0.6875rem;
   line-height: 1.3;
   color: var(--ash);
 }
@@ -1507,7 +1519,7 @@ h3:hover {}
   color: var(--ash);
   font-size: 1rem;
   line-height: 1.7;
-  max-width: none;
+  max-width: 68ch;
 }
 
 .about-intro + .about-intro {
@@ -1529,6 +1541,10 @@ h3:hover {}
   color: var(--ash);
   font-size: 0.95rem;
   line-height: 1.65;
+}
+
+.about-grid .panel-body p {
+  max-width: 68ch;
 }
 
 .about-grid h3 {
@@ -1603,7 +1619,7 @@ h3:hover {}
 
 .step-num {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--gold);
   letter-spacing: 0.08em;
@@ -1645,14 +1661,14 @@ h3:hover {}
   gap: 0.2rem;
   background: var(--grey-800);
   border: 1px solid var(--grey-600);
-  border-left: 3px solid var(--gold);
   border-radius: 3px;
   padding: 0.7rem 0.9rem;
 }
 
-/* Matches the card tag pairing: pink = short form, purple = long form */
-.pay-term--short { border-left-color: var(--pink); }
-.pay-term--long { border-left-color: var(--purple); }
+/* Label colour matches the card tag pairing: pink = short form,
+   purple = long form (lighter shade for small-text contrast) */
+.pay-term.pay-term--short dt { color: var(--pink); }
+.pay-term.pay-term--long dt { color: #B794F6; }
 
 .pay-term dt {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
@@ -1718,7 +1734,7 @@ h3:hover {}
 
 .queue-title,
 .queue-count {
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   color: var(--ash);
 }
 
@@ -1783,6 +1799,7 @@ h3:hover {}
 .queue-price {
   grid-area: price;
   justify-self: end;
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--gold);
@@ -1948,9 +1965,9 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
   margin: 0;
 }
 
-.cta-sub {
+.panel-body .cta-sub {
   color: var(--ash);
-  max-width: 36ch;
+  max-width: 60ch;
   font-size: 1rem;
   line-height: 1.6;
   margin: 0;
@@ -1963,17 +1980,20 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
   justify-content: center;
 }
 
+/* Contact buttons use the site's one button pair: gold main action,
+   outlined secondary (same as .btn-primary / .btn-ghost, just larger) */
 .btn-discord {
-  background: #5865F2;
-  color: #fff;
+  background: var(--gold);
+  color: var(--black);
   font-size: 0.85rem;
   padding: 0.85rem 1.8rem;
   border: 1px solid transparent;
 }
 
 .btn-discord:hover {
-  background: #4752c4;
-  transform: translateY(-2px);
+  background: var(--bone);
+  color: var(--black);
+  transform: translateY(-1px);
 }
 
 .btn-x {
@@ -1985,8 +2005,9 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
 }
 
 .btn-x:hover {
-  border-color: var(--bone);
-  transform: translateY(-2px);
+  color: var(--gold);
+  border-color: var(--gold);
+  transform: translateY(-1px);
 }
 
 .cta-email {
@@ -2136,7 +2157,7 @@ html:has(.info-dialog[open]) {
 
 .tos-heading {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2149,27 +2170,6 @@ html:has(.info-dialog[open]) {
 .tos-group .style-list li {
   font-size: 0.92rem;
   line-height: 1.55;
-}
-
-.footer-note {
-  flex-basis: 100%;
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  color: var(--ash);
-  opacity: 0.75;
-}
-
-.footer-sep {
-  color: var(--grey-600);
-}
-
-.footer-link {
-  color: var(--ash);
-}
-
-.footer-link:hover {
-  color: var(--gold);
 }
 
 /* FAQ */
@@ -2257,10 +2257,8 @@ html:has(.info-dialog[open]) {
 }
 
 .testimonial {
-  --accent: var(--pink);
   background: var(--grey-800);
   border: 1px solid var(--grey-600);
-  border-right: 3px solid var(--accent);
   border-radius: 3px;
   padding: 1rem 1.1rem;
   display: flex;
@@ -2268,10 +2266,6 @@ html:has(.info-dialog[open]) {
   justify-content: space-between;
   gap: 0.9rem;
 }
-
-/* Accent on the right cycles per card */
-.testimonial:nth-child(3n + 2) { --accent: var(--purple); }
-.testimonial:nth-child(3n + 3) { --accent: var(--gold); }
 
 .testimonial blockquote p {
   color: var(--bone);
@@ -2325,7 +2319,7 @@ a.testimonial-name:hover {
 
 .testimonial-role {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   color: var(--ash);
 }
 
@@ -2333,7 +2327,7 @@ a.testimonial-name:hover {
    a returning client stands out (gold on --grey-800 passes AA) */
 .testimonial-history {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--gold);
@@ -2350,7 +2344,7 @@ a.testimonial-name:hover {
   border-radius: 3px;
   color: var(--ash);
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -2455,7 +2449,7 @@ html:has(.player[open]) {
 
 .player-external {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2584,7 +2578,7 @@ html:has(.player[open]) {
 .player-tc {
   flex-shrink: 0;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
@@ -2803,7 +2797,7 @@ button.social-icon {
 
 .contact-hint {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
   color: var(--ash);
 }
@@ -2878,7 +2872,7 @@ html[data-motion="reduce"] .toast {
   align-items: center;
   gap: 0.35rem;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.14em;
   color: var(--gold);
@@ -2935,34 +2929,244 @@ html[data-motion="reduce"] .wip-dot {
 
 /* =====================
    FOOTER
+   The end of the timeline: a ruler like the stats strip, then brand,
+   contact, page links and settings, then a bottom bar.
    ===================== */
 .site-footer {
-  border-top: 1px solid var(--grey-600);
-  padding: 1.5rem;
-  margin-top: 1rem;
+  --footer-pad: 1.5rem;
+  margin-top: 2rem;
+  padding: 0 var(--footer-pad);
+  background: var(--grey-900);
+  border-top: var(--panel-border);
+}
+
+/* Ruler: small tick every 12px, tall tick every 60px (same as .stats-strip) */
+.footer-ruler {
+  height: 14px;
+  margin: 0 calc(var(--footer-pad) * -1);
+  background:
+    repeating-linear-gradient(90deg, var(--grey-600) 0 1px, transparent 1px 60px) top left / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--grey-600) 0 1px, transparent 1px 12px) bottom left / 100% 45% no-repeat;
+  background-color: var(--grey-800);
+  border-bottom: 1px solid var(--grey-600);
 }
 
 .footer-inner {
-  max-width: var(--max-w);
+  /* Same content edges as the sections above (.page-section's 1.5rem side padding) */
+  max-width: calc(var(--max-w) - 3rem);
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  padding-top: 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: 2.5rem 2rem;
 }
 
-.footer-copy {
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+.footer-wordmark {
+  display: inline-block;
+  font-size: clamp(2.25rem, 4vw, 3rem);
+}
+
+.footer-tagline {
+  margin-top: 1rem;
+  max-width: 34ch;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--bone);
+}
+
+.footer-based {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
   color: var(--ash);
 }
 
-.footer-socials {
+/* Column titles: styled like the panel-bar labels, not the display font */
+.footer-heading {
+  margin-bottom: 0.9rem;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--ash);
+  font-variant-ligatures: normal;
+  font-feature-settings: normal;
+}
+
+.footer-links,
+.footer-contacts {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  list-style: none;
+}
+
+/* Page links and contacts share one look: bone text, gold on hover,
+   underline drawn left to right */
+.footer-links .footer-link,
+.footer-contacts .social-icon {
+  display: inline-flex;
   align-items: center;
-  gap: 0.15rem;
+  min-height: 34px;
+  font-family: 'IBM Plex Sans', 'IBM Plex Sans Fallback', sans-serif;
+  font-size: 0.95rem;
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.footer-links .footer-link {
+  background: linear-gradient(currentColor, currentColor) left calc(100% - 6px) / 0 1px no-repeat;
+  transition: color 0.15s, background-size 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.footer-links .footer-link:hover,
+.footer-links .footer-link:focus-visible {
+  color: var(--gold);
+  background-size: 100% 1px;
+}
+
+.footer-contacts .social-icon {
+  width: auto;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.footer-contacts .social-icon svg {
+  fill: var(--ash);
+  transition: fill 0.15s;
+}
+
+.footer-contacts .social-icon:hover {
+  color: var(--gold);
+  background: none;
+}
+
+.footer-contacts .social-icon:hover svg {
+  fill: var(--gold);
+}
+
+.footer-contact-note {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--ash);
+}
+
+.footer-bottom {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1.25rem 0 1.5rem;
+  border-top: 1px solid var(--grey-800);
+}
+
+.footer-copy,
+.footer-note {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  color: var(--ash);
+}
+
+.footer-note {
+  flex: 1;
+}
+
+.footer-note .footer-link {
+  color: var(--ash);
+  text-underline-offset: 2px;
+}
+
+.footer-note .footer-link:hover {
+  color: var(--gold);
+}
+
+.footer-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ash);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.footer-top svg {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.footer-top:hover {
+  color: var(--gold);
+}
+
+.footer-top:hover svg {
+  transform: translateY(-2px);
+}
+
+html[data-motion="reduce"] .footer-links .footer-link,
+html[data-motion="reduce"] .footer-top svg {
+  transition: none;
+}
+
+/* Tablet: brand on its own row, three columns under it */
+@media (max-width: 900px) {
+  .footer-inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phone: contact full width, page links and settings side by side */
+@media (max-width: 680px) {
+  .site-footer {
+    --footer-pad: 1rem;
+  }
+
+  .footer-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 2.25rem;
+    gap: 2rem 1rem;
+  }
+
+  .footer-col--contact {
+    grid-column: 1 / -1;
+  }
+
+  .footer-links .footer-link,
+  .footer-contacts .social-icon,
+  .footer-top {
+    min-height: 44px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}
+
+/* Narrow phones: one column */
+@media (max-width: 420px) {
+  .footer-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .social-icon {
@@ -3037,7 +3241,7 @@ html[data-motion="reduce"] .cta-cat {
   border: 1px solid var(--grey-600);
   border-radius: var(--radius);
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ash);
@@ -3105,9 +3309,9 @@ html[data-motion="reduce"] .motion-toggle-thumb {
     --max-w: 1300px;
   }
 
-  /* Body text uses 80% of its panel so lines don't run edge to edge */
+  /* Body text uses 80% of its panel, capped at a comfortable line length */
   .panel-body p {
-    max-width: 80%;
+    max-width: min(80%, 68ch);
   }
 
   .testimonial p {
@@ -3269,22 +3473,17 @@ html[data-motion="reduce"] .motion-toggle-thumb {
     gap: 0.9rem;
   }
 
-  .footer-inner {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-
-  .footer-socials .social-icon {
-    width: 44px;
-    height: 44px;
-  }
 }
 
 /* Very narrow phones: shrink the wordmark so icons + menu still fit */
 @media (max-width: 380px) {
   .wordmark {
     font-size: 1.5rem;
+  }
+
+  /* Decorative timecodes drop out so panel labels stay on one line */
+  .panel-tc {
+    display: none;
   }
 
   .header-socials .social-icon {

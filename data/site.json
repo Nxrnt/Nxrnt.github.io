@@ -6,20 +6,20 @@
   },
   "rates": [
     {
-      "name": "Short form",
-      "format": "Shorts · TikTok · Reels (9:16)",
-      "includes": "Cuts, captions, memes and simple effects",
-      "price": "from $20 USD",
-      "turnaround": "2 days",
-      "turnaroundDays": 2
-    },
-    {
       "name": "Long form",
       "format": "VOD or recording → 10–20 min YouTube video",
-      "includes": "Same style, full-length. 50% upfront.",
+      "includes": "Same style, full length. 50% upfront. Not sure yet? I'll edit a short segment first so you can test me.",
       "price": "from $100 USD",
       "turnaround": "1 week",
       "turnaroundDays": 7
+    },
+    {
+      "name": "Short form",
+      "format": "Shorts · TikTok · Reels (9:16)",
+      "includes": "Cuts, captions, memes and simple effects. Trying me out? Your first 2 Shorts are half price.",
+      "price": "from $20 USD",
+      "turnaround": "2 days",
+      "turnaroundDays": 2
     }
   ],
   "contact": [
@@ -67,10 +67,14 @@
     },
     {
       "label": "A video whose style you like",
-      "detail": "Yours or anyone else's. The fastest way to show what you want."
+      "detail": "Yours or anyone else's. It's the quickest way to show me what you want."
     }
   ],
   "faq": [
+    {
+      "q": "Can I try you out first?",
+      "a": "Yes. For Shorts, your first 2 are half price. For long form, I don't do a full video as a trial, but I'll edit a short segment of one so you can see how I work before you commit."
+    },
     {
       "q": "How do I send footage?",
       "a": "Streaming on Twitch? Add me as an editor on your channel and send the VOD or clip link. Not comfortable adding an editor? Download the VOD and send it as a file instead. Recorded footage? Any share link works: Google Drive, Dropbox, WeTransfer, or anything else I can download from. Add timestamps or markers if you've already picked the moments you want."
