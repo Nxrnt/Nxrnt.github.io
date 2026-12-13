@@ -79,6 +79,42 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
+/* Strips tracking from a pasted link, keeping only what's needed to find the video.
+     YouTube    → https://www.youtube.com/shorts/ID or /watch?v=ID (drops si, feature, pp, t…)
+     TikTok     → https://www.tiktok.com/@user/video/ID (drops is_from_webapp, sender_device, _r, _t…)
+     Instagram  → https://www.instagram.com/reel/ID/ (drops igsh, utm_source…)
+     anything else: drops utm_*, fbclid, gclid, si, igsh and similar, plus #fragments
+   Not a URL: returned as typed. */
+const TRACKING = /^(utm_|fbclid$|gclid$|dclid$|msclkid$|mc_[ce]id$|si$|igsh$|igshid$|feature$|pp$|ref$|ref_src$|_r$|_t$|is_from_webapp$|sender_device$|share_|context$|tt_from$|ttclid$|twclid$|li_fat_id$|_hsenc$|_hsmi$|mkt_tok$|yclid$|wbraid$|gbraid$)/i;
+
+function cleanLink(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return '';
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return text; }
+  const host = u.hostname.replace(/^(www\.|m\.|music\.)/, '');
+
+  if (host === 'youtube.com' || host === 'youtu.be' || host === 'youtube-nocookie.com') {
+    const id = youtubeId(u.href);
+    if (id) return u.pathname.startsWith('/shorts/') ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`;
+  }
+  if (host.endsWith('tiktok.com')) {
+    const m = u.pathname.match(/^\/(@[^/]+)\/(video|photo)\/(\d+)/);
+    if (m) return `https://www.tiktok.com/${m[1]}/${m[2]}/${m[3]}`;
+    return `https://${u.hostname}${u.pathname}`; /* short vm./vt. links: path only */
+  }
+  if (host === 'instagram.com') {
+    const m = u.pathname.match(/^\/(?:[^/]+\/)?(reels?|p|tv)\/([\w-]+)/);
+    if (m) return `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/`;
+    return `https://www.instagram.com${u.pathname}`;
+  }
+  for (const key of [...u.searchParams.keys()]) if (TRACKING.test(key)) u.searchParams.delete(key);
+  u.hash = '';
+  return u.href;
+}
+
+const LINK_FIELDS = ['Link', 'TikTok Link', 'Instagram Link'];
+
 const slug = text => String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'thumb';
 const make = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -316,6 +352,20 @@ async function loadProjects() {
   state.live.tiktok = social.status === 'fulfilled' ? (social.value.tiktok || {}) : {};
   fillClients();
   setChanges(0);
+
+  /* Links already in the CSVs: clean them too, as one change to publish */
+  let cleaned = 0;
+  for (const r of Object.values(state.rows).flat()) {
+    for (const col of LINK_FIELDS) {
+      if (!r[col]) continue;
+      const clean = cleanLink(r[col]);
+      if (clean !== r[col]) { r[col] = clean; cleaned += 1; r._status ||= 'Cleaned'; }
+    }
+  }
+  if (cleaned) {
+    setChanges(1);
+    toast(`Removed tracking from ${cleaned} saved link${cleaned === 1 ? '' : 's'}. Publish to save that.`, 'ok');
+  }
   renderBin();
 }
 
@@ -551,6 +601,17 @@ async function lookupYouTube() {
   }
 }
 
+/* Clean every link field as soon as a link is pasted, and when leaving it */
+for (const name of LINK_FIELDS) {
+  const input = form.elements[name];
+  const tidy = () => {
+    const clean = cleanLink(input.value);
+    if (clean !== input.value.trim()) input.value = clean;
+  };
+  input.addEventListener('paste', () => setTimeout(() => { tidy(); input.dispatchEvent(new Event('input')); }, 0));
+  input.addEventListener('change', tidy);
+}
+
 let lookupTimer = 0;
 $('link').addEventListener('input', () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(lookupYouTube, 300); });
 $('link').addEventListener('change', lookupYouTube);
@@ -606,6 +667,7 @@ drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('
 
 form.addEventListener('submit', e => {
   e.preventDefault();
+  for (const name of LINK_FIELDS) form.elements[name].value = cleanLink(form.elements[name].value);
   const link = $('link').value.trim();
   if (!youtubeId(link) && !/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(link)) {
     $('link').focus();

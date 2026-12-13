@@ -90,7 +90,7 @@
 		<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 	</div>
 
-	<!-- ============ EDITOR DRAWER ============ -->
+	<!-- ============ EDITOR (centred modal, two columns) ============ -->
 	<div class="scrim" id="scrim" hidden></div>
 	<aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
 		<form id="form" autocomplete="off" novalidate>
@@ -102,6 +102,8 @@
 			</header>
 
 			<div class="drawer-body">
+				<!-- Left column: the video -->
+				<div class="col col--video">
 				<!-- The video as it will look; fills in when a link is pasted -->
 				<div class="hero-preview is-empty" id="preview">
 					<img id="preview-img" src="data:," alt="">
@@ -120,6 +122,10 @@
 					<label><input type="radio" name="kind" value="long"><span>Long form</span></label>
 				</div>
 
+				</div>
+
+				<!-- Right column: details -->
+				<div class="col col--details">
 				<div class="grid2">
 					<label class="f"><span>Client</span>
 						<input name="Client" id="client" list="clients" placeholder="YouTube channel">
@@ -163,6 +169,7 @@
 						</label>
 					</div>
 				</section>
+				</div>
 			</div>
 
 			<footer class="drawer-foot">
