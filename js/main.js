@@ -132,6 +132,25 @@ function initSectionViews() {
   document.querySelectorAll('footer[data-section]').forEach(el => bottom.observe(el));
 }
 
+/* Header nav: marks the link for the section in the middle of the screen
+   (aria-current + gold underline in css). Nothing marked in the hero. */
+function initNavCurrent() {
+  if (!('IntersectionObserver' in window)) return;
+  const links = new Map([...document.querySelectorAll('.nav-list a[href^="#"]')]
+    .map(a => [a.getAttribute('href').slice(1), a]));
+  const set = id => links.forEach((a, key) => {
+    if (key === id) a.setAttribute('aria-current', 'location');
+    else a.removeAttribute('aria-current');
+  });
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) set(e.target.id);
+      else if (links.get(e.target.id)?.hasAttribute('aria-current')) set(null);
+    });
+  }, { rootMargin: '-45% 0px -54% 0px' });
+  document.querySelectorAll('main > section[id]').forEach(sec => { if (links.has(sec.id)) obs.observe(sec); });
+}
+
 /* "Section click": every click on something interactive, tagged with the
    section it happened in (data-section on each <section>/header/footer).
    The video player pop-up counts as its own "player" section. */
@@ -328,15 +347,11 @@ function afterLayout(el, read) {
 /* track: the moving row. Its first origCount children are one full set;
    the rest are an identical copy, for the seamless wrap. */
 function startCarousel(track, origCount, speed = CAROUSEL_BASE_SPEED) {
-  /* Carousels with a Pause button get their reduced-motion pause from
-     initCarouselPause(). One without (the clients strip) follows the motion
-     setting here: cruise speed 0 with reduced motion. Dragging and flicks
-     still work either way. */
-  if (!document.querySelector(`.carousel-pause[data-track="${track.id}"]`)) {
-    const follow = reduced => { track.dataset.paused = String(reduced); };
-    follow(reducedMotion());
-    onMotionChange(follow);
-  }
+  /* Follows the motion setting: cruise speed 0 with reduced motion.
+     Dragging and flicks still work either way. */
+  const follow = reduced => { track.dataset.paused = String(reduced); };
+  follow(reducedMotion());
+  onMotionChange(follow);
 
   let setW  = 0;    /* width of one set of cards: the wrap point */
   let pos   = 0;    /* px moved, kept in 0 ≤ pos < setW */
@@ -595,7 +610,8 @@ async function initClients(clientConfig) {
                                                    channel name and "Line" replaces
                                                    the sub count (null = keep fetched)
        { name, subs, pfp, link }                   manual entry, nothing fetched */
-  const entries = clientConfig.map(c => {
+  /* Trial-only clients stay off the strip (they still have their cards) */
+  const entries = clientConfig.filter(c => !isTrialClient(c)).map(c => {
     if (typeof c === 'string') return { url: c, name: null, line: null };
     if (Array.isArray(c) && typeof c[0] === 'string') {
       return { url: c[0], name: c[1] || null, line: c[2] || null };
@@ -619,41 +635,8 @@ async function initClients(clientConfig) {
 /* Speed for every carousel, in px per second — change this one number */
 const CAROUSEL_BASE_SPEED = 80;
 
-/* Pause / play button in each carousel header (WCAG 2.2.2).
-   Reduced motion: carousels stop (cruise speed 0) and the button shows
-   Play; the visitor can still press Play. Back to full motion: they start
-   again, unless the visitor last pressed Pause themselves. */
-function initCarouselPause() {
-  document.querySelectorAll('.carousel-pause[data-track]').forEach(btn => {
-    const track = document.getElementById(btn.dataset.track);
-    if (!track) return;
-    const name = (btn.getAttribute('aria-label') || '').replace(/^Pause /, '');
-    let userPaused = false; /* the visitor's own last Pause/Play press */
-
-    const render = () => {
-      const paused = track.dataset.paused === 'true';
-      btn.textContent = paused ? '▶ Play' : '❚❚ Pause';
-      btn.setAttribute('aria-label', `${paused ? 'Play' : 'Pause'} ${name}`);
-      btn.setAttribute('aria-pressed', String(paused));
-    };
-    const follow = reduced => {
-      track.dataset.paused = String(reduced || userPaused);
-      render();
-    };
-    btn.addEventListener('click', () => {
-      track.dataset.paused = track.dataset.paused === 'true' ? 'false' : 'true';
-      userPaused = track.dataset.paused === 'true';
-      render();
-    });
-    follow(reducedMotion());
-    onMotionChange(follow);
-    btn.hidden = false;
-  });
-}
-
-
 /* =====================================================
-   WORK CAROUSELS
+   WORK CARDS
    ===================================================== */
 
 /* ---- Video links: YouTube or a direct video file ----
@@ -735,39 +718,6 @@ function shuffle(list) {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
-}
-
-/* Random order where no creator appears twice in a row (when the mix allows
-   it). Each step picks a random item whose creator differs from the last
-   one, unless one creator has over half of what's left: then it must go
-   now, or it couldn't be spread out later. Cards with no creator never
-   clash. The carousel loops, so the last/first pair is checked too. */
-function shuffleSpread(list, keyOf) {
-  const key  = item => (keyOf(item) || '').trim().toLowerCase() || Symbol();
-  const left = shuffle(list).map(item => ({ item, k: key(item) }));
-  const out  = [];
-  while (left.length) {
-    const lastK  = out.length ? out[out.length - 1].k : null;
-    const counts = new Map();
-    left.forEach(x => counts.set(x.k, (counts.get(x.k) || 0) + 1));
-    const [bigK, bigN] = [...counts].sort((a, b) => b[1] - a[1])[0];
-    let i = (bigN * 2 > left.length && bigK !== lastK)
-      ? left.findIndex(x => x.k === bigK)
-      : left.findIndex(x => x.k !== lastK); /* left is shuffled, so this is random */
-    if (i < 0) i = 0; /* can't avoid it: only one creator left */
-    out.push(left.splice(i, 1)[0]);
-  }
-  /* Loop seam: if last and first match, move the first card to a gap it fits */
-  if (out.length > 2 && out[0].k === out[out.length - 1].k) {
-    const first = out[0];
-    for (let i = 2; i < out.length; i++) {
-      if (out[i - 1].k !== first.k && out[i].k !== first.k && out[1].k !== out[out.length - 1].k) {
-        out.splice(i - 1, 0, out.shift()); /* i - 1: indices drop by one after shift() */
-        break;
-      }
-    }
-  }
-  return out.map(x => x.item);
 }
 
 /* ---- Views from other platforms ----
@@ -997,13 +947,15 @@ function makeWorkCard(project, type) {
     el.target = '_blank';
     el.rel    = 'noopener noreferrer';
 
-    /* Playable on-site: data-* survives the carousel's cloneNode */
+    /* Playable on-site: the player reads these data-* attributes */
     const ytId = parseYouTubeVideoId(project.link);
     if (ytId || isDirectVideo(project.link)) {
       el.dataset.player = ytId ? 'youtube' : 'file';
       el.dataset.src    = ytId || project.link;
       el.dataset.format = format;
       el.dataset.title  = project.title || '';
+      el.dataset.creator = (project.creator || '').toLowerCase(); /* testimonial "Watch my edit" */
+      el.dataset.views   = String(project.viewTotal || 0);
       el.setAttribute('aria-label', `Play ${project.title || 'video'}`);
     }
   }
@@ -1029,7 +981,7 @@ function makeWorkCard(project, type) {
     const small = format !== 'long' ? localThumb300(project.thumb) : null;
     if (small) {
       img.srcset = `${small} 300w, ${cssUrl(project.thumb)} 540w`;
-      img.sizes  = format === 'square' ? '(max-width: 680px) 283px, 354px' : '(max-width: 680px) 160px, 200px';
+      img.sizes  = '(max-width: 680px) 46vw, 210px'; /* card width (css: .work-row--short) */
     }
     /* HTML attribute survives cloneNode(true); JS onerror listener does not.
        Missing 300px copy (new thumbnail, not deployed yet): drop the srcset
@@ -1087,15 +1039,15 @@ function makeWorkCard(project, type) {
   title.className   = 'card-title';
   title.textContent = project.title;
 
-  /* One row: "Creator · 1.2M views" on the left, badge (if any) on the right */
-  const byline = [project.creator, project.views].filter(Boolean).join(' · ');
+  /* One row: creator on the left, badge (if any) on the right. No view
+     counts on cards: the stats strip at the top carries the total. */
+  const byline = project.creator || '';
   const meta   = document.createElement('div');
   meta.className = 'card-meta';
 
   const creator       = document.createElement('span');
   creator.className   = 'card-creator';
   creator.textContent = byline;
-  if (project.viewsSplit) creator.title = project.viewsSplit; /* "YouTube 1.2M · TikTok 120K" */
 
   meta.append(creator);
   /* Optional extra tag from the CSVs, e.g. "badge": "Trial".
@@ -1245,48 +1197,103 @@ function initCardPreviews() {
   });
 }
 
-function populateWorkCarousel(projects, trackId, type, speed = 55) {
-  const track = document.getElementById(trackId);
-  if (!track) return;
+/* =====================================================
+   WORK ROWS
+   One row per format holding every video, in a new random order on every
+   page load (shuffle()). A row only moves
+   when the visitor swipes, scrolls, drags it with the mouse or presses
+   the arrows; the arrows step whole cards and hide when everything fits.
+   ===================================================== */
+function renderWorkGroup(projects, type) {
+  const group = document.getElementById(`work-${type}`);
+  const row   = document.getElementById(`work-${type}-row`);
+  const count = document.getElementById(`work-${type}-count`);
+  if (!group || !row) return;
 
-  track.innerHTML = '';
+  row.innerHTML = '';
+  if (!projects.length) { group.hidden = true; return; }
 
-  if (!projects.length) {
-    const msg       = document.createElement('span');
-    msg.className   = 'carousel-empty';
-    msg.textContent = 'No projects yet — add rows to data/projects/shorts.csv or data/projects/long.csv';
-    track.appendChild(msg);
-    return;
-  }
-
-  projects.forEach(p => track.appendChild(makeWorkCard(p, type)));
-
-  /* Measure once laid out (all reads first), then add the copies (all
-     writes after): no forced reflow */
-  afterLayout(track, () => ({
-    oneSetW: track.scrollWidth,
-    wrapW:   track.parentElement?.offsetWidth || 900,
-  })).then(({ oneSetW, wrapW }) => {
-    /* Too few cards to fill the row: show them once, still, rather than
-       looping copies (which put the same card on screen twice) */
-    if (oneSetW <= wrapW) {
-      track.classList.add('is-static');
-      return;
-    }
-    const reps = Math.max(1, Math.ceil(wrapW / oneSetW) + 1);
-
-    const extra = document.createDocumentFragment();
-    for (let i = 1; i < reps; i++) {
-      projects.forEach(p => extra.appendChild(makeWorkCard(p, type)));
-    }
-    track.appendChild(extra);
-
-    const origCount = track.children.length;
-    const copies = document.createDocumentFragment();
-    Array.from(track.children).forEach(card => copies.appendChild(card.cloneNode(true)));
-    track.appendChild(copies);
-    startCarousel(track, origCount, speed);
+  shuffle(projects).forEach(p => {
+    const li = el('li', 'work-item');
+    li.appendChild(makeWorkCard(p, type));
+    row.appendChild(li);
   });
+  if (count) count.textContent = String(projects.length);
+  group.hidden = false;
+  initWorkRow(row, group.querySelectorAll('.work-arrow'));
+}
+
+function initWorkRow(row, arrows) {
+  const [back, forward] = arrows;
+
+  /* Arrow state, read on scroll / resize (one frame at most) */
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const max = row.scrollWidth - row.clientWidth;
+    const x   = row.scrollLeft;
+    const scrollable = max > 2;
+    arrows.forEach(btn => { btn.hidden = !scrollable; });
+    if (back)    back.disabled    = x <= 2;
+    if (forward) forward.disabled = x >= max - 2;
+    row.classList.toggle('more-before', scrollable && x > 2);
+    row.classList.toggle('more-after',  scrollable && x < max - 2);
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  row.addEventListener('scroll', queue, { passive: true });
+  new ResizeObserver(queue).observe(row);
+
+  /* Arrows: step as many whole cards as fit, landing on a card edge */
+  const step = dir => {
+    const item = row.firstElementChild;
+    if (!item) return;
+    const gap  = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const unit = item.offsetWidth + gap;
+    const per  = Math.max(1, Math.floor((row.clientWidth + gap) / unit));
+    const to   = (Math.round(row.scrollLeft / unit) + dir * per) * unit;
+    row.scrollTo({ left: to, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
+  arrows.forEach(btn => btn.addEventListener('click', () => step(Number(btn.dataset.dir))));
+
+  /* Mouse drag (touch and trackpads scroll natively). A drag that moved
+     doesn't count as a click, so it never opens the player. */
+  let drag = null;
+  let swallowClick = false;
+  row.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, left: row.scrollLeft, id: e.pointerId, moved: false };
+  });
+  row.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 6) {
+      drag.moved = true;
+      row.classList.add('is-dragging');
+      row.setPointerCapture(drag.id);
+      stopPreview();
+    }
+    if (drag.moved) row.scrollLeft = drag.left - dx;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    if (drag.moved) {
+      swallowClick = true;
+      setTimeout(() => { swallowClick = false; }, 0); /* after this gesture's click */
+    }
+    drag = null;
+    row.classList.remove('is-dragging');
+  };
+  row.addEventListener('pointerup', endDrag);
+  row.addEventListener('pointercancel', endDrag);
+  row.addEventListener('click', e => {
+    if (!swallowClick) return;
+    e.preventDefault();
+    e.stopPropagation();
+    swallowClick = false;
+  }, true);
+  row.addEventListener('dragstart', e => e.preventDefault()); /* no ghost image of links/thumbnails */
+
+  update();
 }
 
 
@@ -1456,7 +1463,7 @@ function hideToastSoon(toast, ms) {
 }
 
 /* Umami: one "Contact click" event, split by type (email/x/discord/youtube)
-   and where on the page it was clicked (card/header/footer) */
+   and where on the page it was clicked (header/footer) */
 function tagContact(node, type, location) {
   node.setAttribute('data-umami-event', 'Contact click');
   node.setAttribute('data-umami-event-type', type);
@@ -1464,35 +1471,18 @@ function tagContact(node, type, location) {
 }
 
 function renderContacts(contacts) {
-  const cards  = document.getElementById('contact-links');
-  const icons  = ['header-socials', 'footer-socials']
+  const icons = ['header-socials', 'footer-socials']
     .map(id => document.getElementById(id)).filter(Boolean);
-  if (cards)  cards.innerHTML  = '';
   icons.forEach(nav => { nav.innerHTML = ''; });
 
   contacts.forEach(contact => {
-    const { type: key, value, card, header } = contact;
+    const { type: key, value, header } = contact;
     const type = CONTACT_TYPES[key];
     if (!type || !value) return;
     const handle = type.handle(value);
     const newTab = type.copy
       ? ' (copies username)'
       : (type.external ? ' (opens in new tab)' : '');
-
-    if (cards && card) {
-      const a   = makeLink(type, value, 'panel contact-card', contact);
-      tagContact(a, key, 'card');
-      a.setAttribute('aria-label', `${type.name}, ${handle}${newTab}`);
-      const bar = el('div', 'panel-bar');
-      bar.appendChild(el('span', 'panel-label', type.label));
-      const body = el('div', 'panel-body contact-body');
-      body.appendChild(el('span', 'contact-handle', handle));
-      /* Sub-line: "hint" from data/site.json, else the copy default */
-      const hint = contact.hint || (type.copy ? 'Click to copy username' : '');
-      if (hint) body.appendChild(el('span', 'contact-hint', hint));
-      a.append(bar, body);
-      cards.appendChild(a);
-    }
 
     /* Icon links: footer gets all of them; the header only those with
        "header": true in data/site.json */
@@ -1515,6 +1505,20 @@ function renderContacts(contacts) {
       }
       nav.appendChild(a);
     });
+
+    /* Buttons already in the page (the contact section's Discord button):
+       same copy + toast behaviour as the icons */
+    if (type.copy) {
+      document.querySelectorAll(`[data-copy-contact="${key}"]`).forEach(btn => {
+        btn.setAttribute('aria-label', `${type.name}: ${value} (copies username)`);
+        const profile = type.profile?.(value, contact);
+        btn.addEventListener('click', () => {
+          copyText(value).then(ok => showToast(
+            ok ? `Copied ${value}. Add me on ${type.name}!` : `My ${type.name}: ${value}`,
+            profile ? { href: profile, label: 'Open profile ↗' } : null));
+        });
+      });
+    }
   });
 }
 
@@ -1533,20 +1537,32 @@ function renderBrief(items) {
   wrap.hidden = false;
 }
 
-function renderTos(groups) {
+function renderTos(groups, summary, updated) {
   const panel = document.getElementById('tos');
   const list  = document.getElementById('tos-list');
   if (!panel || !list) return;
   list.innerHTML = '';
+  let n = 0;
   groups.forEach(({ heading, items }) => {
     if (!heading || !items?.length) return;
-    const group = el('div', 'tos-group');
-    group.appendChild(el('h4', 'tos-heading', heading));
-    const ul = el('ul', 'style-list');
-    items.forEach(item => ul.appendChild(el('li', null, item)));
-    group.appendChild(ul);
+    n += 1;
+    const group = el('li', 'tos-group');
+    const head  = el('h4', 'tos-heading');
+    head.append(el('span', 'tos-num', String(n)), heading);
+    const ol = el('ol', 'tos-items');
+    items.forEach((item, i) => {
+      const li = el('li');
+      li.append(el('span', 'tos-num', `${n}.${i + 1}`), el('span', null, item));
+      ol.appendChild(li);
+    });
+    group.append(head, ol);
     list.appendChild(group);
   });
+
+  const sum = document.getElementById('tos-summary');
+  if (sum && summary) { sum.textContent = summary; sum.hidden = false; }
+  const upd = document.getElementById('tos-updated');
+  if (upd && updated) { upd.textContent = `UPDATED ${updated.toUpperCase()}`; upd.hidden = false; }
   panel.hidden = !list.children.length;
   /* Footer "Terms" link only when there's a panel to jump to */
   const link = document.getElementById('footer-terms');
@@ -1591,13 +1607,29 @@ function renderFaq(faq) {
   const list  = document.getElementById('faq-list');
   if (!panel || !list || !faq.length) return;
   list.innerHTML = '';
-  faq.forEach(({ q, a }) => {
+
+  /* Optional "group" on each entry: consecutive entries with the same group
+     sit under one small heading. No group = no heading. */
+  let group = null;
+  let n = 0;
+  faq.forEach(({ q, a, group: g }) => {
     if (!q || !a) return;
-    const item = el('details', 'faq-item');
-    item.append(el('summary', null, q), el('p', null, a));
+    if (g && g !== group) list.appendChild(el('h4', 'faq-group', g));
+    group = g || null;
+    n += 1;
+
+    const item    = el('details', 'faq-item');
+    const summary = el('summary');
+    summary.append(el('span', 'faq-num', 'Q' + String(n).padStart(2, '0')), el('span', 'faq-q', q));
+    /* "FAQ open": which questions people actually need answered */
+    summary.addEventListener('click', () => {
+      if (!item.open) trackEvent('FAQ open', { question: q });
+    });
+    item.append(summary, el('p', 'faq-a', a));
+    if (n === 1) item.open = true; /* the trial answer, shown without a click */
     list.appendChild(item);
   });
-  panel.hidden = !list.children.length;
+  panel.hidden = !n;
 }
 
 /* Testimonials — data/testimonials.json. Panel stays hidden while empty.
@@ -1605,46 +1637,87 @@ function renderFaq(faq) {
    like the client carousel. Anything filled in by hand wins over the API.
    Optional "history": a short line under the name about the working
    relationship, e.g. "2025–26 · Back since Dec 2026" for a returning client. */
+const PLAY_ICON = 'M8 5v14l11-7z';
+
 function makeTestimonial(t, ch) {
   const name   = t.name   || ch?.name || placeholderClient(t.channel).name;
   const role   = t.role   || ch?.subs || '';
   const pfp    = t.avatar || ch?.pfp  || blankAvatarSrc;
   const link   = t.link   || t.channel || null;
 
-  const fig   = el('figure', 'testimonial');
-  const quote = el('blockquote');
-  quote.append(el('p', null, `“${t.quote}”`));
+  const fig = el('figure', 'testimonial');
+  fig.dataset.creator = name.toLowerCase();
 
+  /* Header: who said it, how big they are, how long we've worked together */
   const cap    = el('figcaption');
   const avatar = el('div', 'testimonial-avatar');
   if (pfp) {
     const img = el('img');
-    img.src = pfp; img.alt = ''; img.width = 40; img.height = 40; img.loading = 'lazy';
+    img.src = pfp; img.alt = ''; img.width = 48; img.height = 48; img.loading = 'lazy';
     avatar.appendChild(img);
   } else {
     avatar.textContent = name.replace(/^@/, '').slice(0, 2).toUpperCase();
   }
-
   const who   = el('div', 'testimonial-who');
   const label = link ? el('a', 'testimonial-name', name) : el('span', 'testimonial-name', name);
   if (link) { label.href = link; label.target = '_blank'; label.rel = 'noopener noreferrer'; }
   who.appendChild(label);
   if (role) who.appendChild(el('span', 'testimonial-role', role));
-  if (t.history) who.appendChild(el('span', 'testimonial-history', t.history));
-
   cap.append(avatar, who);
+  if (t.history) cap.appendChild(el('span', 'testimonial-history', t.history));
 
-  /* Optional "screenshot": path/URL to an image of the original message */
+  /* Quote, with the optional "highlight" phrase marked */
+  const quote = el('blockquote');
+  const p     = el('p');
+  const text  = String(t.quote);
+  const at    = t.highlight ? text.indexOf(t.highlight) : -1;
+  if (at >= 0) {
+    p.append('“' + text.slice(0, at), el('mark', null, t.highlight), text.slice(at + t.highlight.length) + '”');
+  } else {
+    p.textContent = `“${text}”`;
+  }
+  quote.appendChild(p);
+
+  /* Actions: the original message, and (added once the work rows exist,
+     linkTestimonialsToWork) the edit I made them */
+  const actions = el('div', 'testimonial-actions');
   if (t.screenshot) {
-    const btn = el('button', 'testimonial-shot-btn', 'Screenshot');
+    const btn = el('button', 'testimonial-shot-btn', 'Original message');
     btn.type = 'button';
-    btn.setAttribute('aria-label', `View screenshot of ${name}'s testimonial`);
+    btn.setAttribute('aria-label', `See ${name}'s original message`);
     btn.addEventListener('click', () => openTestimonialShot(t.screenshot, name));
-    cap.appendChild(btn);
+    actions.appendChild(btn);
   }
 
-  fig.append(quote, cap);
+  fig.append(cap, quote, actions);
   return fig;
+}
+
+/* "Watch my edit for DukTV": opens that creator's most-viewed playable card
+   in the player. Runs after the work rows are built; testimonials whose
+   creator has no card get no button. */
+function linkTestimonialsToWork() {
+  document.querySelectorAll('.testimonial[data-creator]').forEach(fig => {
+    const actions = fig.querySelector('.testimonial-actions');
+    if (!actions || actions.querySelector('.testimonial-watch')) return;
+    const cards = [...document.querySelectorAll('.work-card[data-player]')]
+      .filter(c => c.dataset.creator === fig.dataset.creator);
+    if (!cards.length) return;
+    const best = cards.reduce((a, b) => (Number(b.dataset.views) > Number(a.dataset.views) ? b : a));
+    const name = fig.querySelector('.testimonial-name')?.textContent || 'them';
+
+    const btn = el('button', 'testimonial-watch');
+    btn.type = 'button';
+    const svg  = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', PLAY_ICON);
+    svg.appendChild(path);
+    btn.append(svg, `Watch my edit for ${name}`);
+    btn.addEventListener('click', () => openPlayer(best, 'testimonial', btn));
+    actions.prepend(btn);
+  });
 }
 
 /* Screenshot pop-up: ×, Esc or a click outside closes it */
@@ -1681,7 +1754,12 @@ async function renderTestimonials(items) {
   const valid = normalised.filter(t => t?.quote && (t.name || t.channel) && !t.template);
   const draw  = channels => {
     list.innerHTML = '';
-    valid.forEach((t, i) => list.appendChild(makeTestimonial(t, channels[i])));
+    valid.forEach((t, i) => {
+      const li = el('li', 'work-item testimonial-item');
+      li.appendChild(makeTestimonial(t, channels[i]));
+      list.appendChild(li);
+    });
+    initWorkRow(list, panel.querySelectorAll('.work-arrow'));
   };
 
   panel.hidden = !valid.length;
@@ -1781,6 +1859,10 @@ function initSaleBanner(sale) {
   text.textContent = sale.text || '';
 
   banner.append(label, text);
+
+  /* Optional "note" in sale.json (e.g. doesn't stack with the trial):
+     desktop only, the bar is one fixed line */
+  if (sale.note) banner.appendChild(el('span', 'sale-note', sale.note));
 
   if (endDate) {
     const ends     = document.createElement('span');
@@ -2012,12 +2094,35 @@ function togglePlay() {
 
 /* Opens a work card's video in the on-page player.
    Returns false if the card has nothing playable (caller falls back to the link). */
-function openPlayer(card) {
+/* The playable cards in the same row as `card`, for the player's
+   previous / next buttons */
+const playerSiblings = card =>
+  [...(card.closest('.work-row')?.querySelectorAll('.work-card[data-player]') ?? [card])];
+
+function renderPlayerSteps(card) {
+  const list = playerSiblings(card);
+  const i    = list.indexOf(card);
+  const prev = document.getElementById('player-prev');
+  const next = document.getElementById('player-next');
+  if (prev) prev.disabled = i <= 0;
+  if (next) next.disabled = i < 0 || i >= list.length - 1;
+}
+
+function stepPlayer(dir) {
+  const list = playerSiblings(playerState.card);
+  const card = list[list.indexOf(playerState.card) + dir];
+  if (card) openPlayer(card, dir < 0 ? 'previous' : 'next');
+}
+
+function openPlayer(card, via, returnTo = null) {
   const els = playerEls();
   if (!els.dialog || !card?.dataset.player || typeof els.dialog.showModal !== 'function') return false;
 
   const { player, src, format, title } = card.dataset;
-  trackEvent('Project card click', { title: title || src, format });
+  trackEvent('Project card click', via ? { title: title || src, format, via } : { title: title || src, format });
+  playerState.card = card;
+  /* Opened from outside the rows (a testimonial): focus goes back there */
+  if (!els.dialog.open) playerState.returnTo = returnTo;
   stopPreview(); /* card previews stay quiet while the player is open */
   closePlayerMedia();
   els.dialog.classList.toggle('player--short',  format === 'short');
@@ -2047,7 +2152,8 @@ function openPlayer(card) {
   const reel = document.querySelector('.showreel-video');
   if (reel) reel.muted = true;
 
-  els.dialog.showModal();
+  renderPlayerSteps(card);
+  if (!els.dialog.open) els.dialog.showModal();
   els.play.focus();
   renderPlayer();
   return true;
@@ -2068,7 +2174,14 @@ function initPlayer() {
   els.dialog.addEventListener('close', () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     closePlayerMedia();
+    /* After stepping through videos, focus the card last played (not the
+       one that opened the player); focusing scrolls its row to it */
+    const card = playerState.returnTo || playerState.card;
+    playerState.returnTo = null;
+    if (card?.isConnected && card.offsetParent) card.focus();
   });
+  document.getElementById('player-prev')?.addEventListener('click', () => stepPlayer(-1));
+  document.getElementById('player-next')?.addEventListener('click', () => stepPlayer(1));
   document.getElementById('player-close')?.addEventListener('click', () => els.dialog.close());
 
   /* Click on the dark backdrop (outside the box) closes */
@@ -2394,7 +2507,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initCardPreviews();
   initSectionTracking();
   initSectionViews();
-  initCarouselPause();
+  initNavCurrent();
 
   const year = document.getElementById('footer-year');
   if (year) year.textContent = new Date().getFullYear();
@@ -2428,19 +2541,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderContacts(site.contact ?? []);
   initNotice(site.notice);
   renderBrief(site.brief ?? []);
-  renderTos(site.tos ?? []);
+  renderTos(site.tos ?? [], site.tosSummary, site.tosUpdated);
   renderPrivacy(site.privacy);
   initPrivacyDialog();
   renderFaq(site.faq ?? []);
-  renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
+  const testimonialsReady = renderTestimonials(Array.isArray(testimonials) ? testimonials : []);
 
   /* Titles / thumbnails from YouTube first, then build the carousels
      (the carousels clone cards, so they need final data up front) */
   enrichProjects(projects).then(p => {
     renderStats(p, clientConfig);
-    const byCreator = card => card.creator;
-    populateWorkCarousel(shuffleSpread(p.short, byCreator), 'short-track', 'short', CAROUSEL_BASE_SPEED);
-    populateWorkCarousel(shuffleSpread(p.long,  byCreator), 'long-track',  'long',  CAROUSEL_BASE_SPEED);
+    renderWorkGroup(p.short, 'short');
+    renderWorkGroup(p.long,  'long');
+    testimonialsReady.then(linkTestimonialsToWork);
   });
   initClients(clientConfig);
   initPlayhead();

@@ -130,6 +130,8 @@
 </head>
 
 <body>
+	<!-- First Tab stop: jumps past the header to the page content -->
+	<a class="skip-link" href="#top">Skip to content</a>
 
 	<!-- Film grain overlay: a small pre-rendered noise tile (images/grain.webp),
 	     repeated. Same look as the old live SVG filter, far cheaper to paint. -->
@@ -142,7 +144,7 @@
 	<div class="site-top">
 
 		<!-- Sale banner – controlled via data/sale.json -->
-		<div id="sale-banner" class="sale-banner" role="status" aria-live="polite"></div>
+		<div id="sale-banner" class="sale-banner"></div>
 
 		<!-- ===================== HEADER ===================== -->
 		<header class="site-header" data-section="header">
@@ -174,7 +176,7 @@
 
 	</div><!-- /.site-top -->
 
-	<main id="top">
+	<main id="top" tabindex="-1">
 
 		<!-- ===================== HERO ===================== -->
 		<section class="page-section hero-section" aria-label="Welcome" data-section="intro">
@@ -228,6 +230,8 @@
 								data-umami-event-section="work" data-umami-event-from="hero button">Watch the work <span
 									aria-hidden="true">↓</span></a>
 						</div>
+						<p class="hero-offer"><strong>Trying me out?</strong> Your first 2 Shorts are half price, and
+							long-form clients get a free 3–5 minute test edit.</p>
 						<p class="local-time"><span class="reply-label">My time:</span> <span id="london-clock"></span>
 							<span class="reply-label">(London, UK)</span>
 						</p>
@@ -275,42 +279,97 @@
 							class="work-hint work-hint--touch">Tap to watch.</span>
 					</p>
 
-					<div class="work-carousel-section">
-						<div class="carousel-header">
-							<p class="work-carousel-label">Long form</p>
-							<button type="button" class="carousel-pause" data-track="long-track"
-								aria-label="Pause long form carousel" hidden></button>
+					<!-- Work rows: rendered by js/main.js renderWorkGroup() from the CSVs,
+					     shuffled on every load. Each row holds every video and only moves when
+					     the visitor swipes, drags, scrolls or uses the arrows. -->
+					<div class="work-group" id="work-short" hidden>
+						<div class="work-group-head">
+							<h3 class="work-group-title" id="work-short-title">Short form</h3>
+							<span class="work-group-count" id="work-short-count"></span>
+							<div class="work-arrows">
+								<button type="button" class="work-arrow" data-dir="-1" aria-label="Scroll Shorts back" hidden>
+									<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+										stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+										stroke-linejoin="round">
+										<path d="M10 3 5 8l5 5" />
+									</svg>
+								</button>
+								<button type="button" class="work-arrow" data-dir="1" aria-label="Scroll Shorts forward" hidden>
+									<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+										stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+										stroke-linejoin="round">
+										<path d="m6 3 5 5-5 5" />
+									</svg>
+								</button>
+							</div>
 						</div>
-						<div class="carousel-wrap">
-							<div class="carousel-track" id="long-track"></div>
-						</div>
+						<ul class="work-row work-row--short" id="work-short-row" role="list"
+							aria-labelledby="work-short-title"></ul>
 					</div>
 
-					<div class="work-carousel-section">
-						<div class="carousel-header">
-							<p class="work-carousel-label">Short form</p>
-							<button type="button" class="carousel-pause" data-track="short-track"
-								aria-label="Pause short form carousel" hidden></button>
+					<div class="work-group" id="work-long" hidden>
+						<div class="work-group-head">
+							<h3 class="work-group-title" id="work-long-title">Long form</h3>
+							<span class="work-group-count" id="work-long-count"></span>
+							<div class="work-arrows">
+								<button type="button" class="work-arrow" data-dir="-1" aria-label="Scroll long-form videos back" hidden>
+									<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+										stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+										stroke-linejoin="round">
+										<path d="M10 3 5 8l5 5" />
+									</svg>
+								</button>
+								<button type="button" class="work-arrow" data-dir="1" aria-label="Scroll long-form videos forward" hidden>
+									<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+										stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+										stroke-linejoin="round">
+										<path d="m6 3 5 5-5 5" />
+									</svg>
+								</button>
+							</div>
 						</div>
-						<div class="carousel-wrap">
-							<div class="carousel-track" id="short-track"></div>
-						</div>
+						<ul class="work-row work-row--long" id="work-long-row" role="list"
+							aria-labelledby="work-long-title"></ul>
 					</div>
 
-					<p class="work-views-note">View counts combine YouTube, TikTok and Instagram where a video was
-						posted on more than one.</p>
+					<p class="work-views-note">*The views total combines YouTube, TikTok and Instagram where a video
+						was posted on more than one.</p>
 				</div>
 			</div>
 
-			<!-- Testimonials – rendered from data/testimonials.json, hidden while empty -->
-			<div class="panel" id="testimonials-panel" hidden>
+			<!-- Testimonials – rendered from data/testimonials.json, hidden while empty.
+			     Styled as review notes on a cut: who said it, their quote (optional
+			     "highlight" phrase marked), the original message, and a link to the
+			     edit I made them. Ends on the trial offer. -->
+			<div class="panel testimonials-panel" id="testimonials-panel" hidden>
 				<div class="panel-bar">
-					<span class="panel-label">TESTIMONIALS</span>
+					<span class="panel-label">CLIENT NOTES</span>
 					<span class="panel-tc" aria-hidden="true">TC 00:00:52:16</span>
 				</div>
 				<div class="panel-body">
-					<h3>What creators say</h3>
-					<div class="testimonials" id="testimonials"></div>
+					<!-- Cards share the width while they fit (1 full, 2 halves, 3 thirds on
+					     desktop); with more, it's a scroll row with arrows like the work rows -->
+					<div class="work-group-head testimonials-head">
+						<h3 id="testimonials-title">What creators say</h3>
+						<div class="work-arrows">
+							<button type="button" class="work-arrow" data-dir="-1" aria-label="Scroll testimonials back"
+								hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
+									stroke="currentColor" stroke-width="2" stroke-linecap="round"
+									stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg></button>
+							<button type="button" class="work-arrow" data-dir="1" aria-label="Scroll testimonials forward"
+								hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
+									stroke="currentColor" stroke-width="2" stroke-linecap="round"
+									stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg></button>
+						</div>
+					</div>
+					<ul class="work-row testimonials" id="testimonials" role="list"
+						aria-labelledby="testimonials-title"></ul>
+					<div class="testimonials-cta">
+						<p>Want to be next? <strong>Your first 2 Shorts are half price.</strong></p>
+						<a href="#contact" class="btn btn-primary" data-umami-event="Nav click"
+							data-umami-event-section="contact" data-umami-event-from="testimonials">Book a trial
+							<span aria-hidden="true">→</span></a>
+					</div>
 				</div>
 			</div>
 		</section>
@@ -335,22 +394,18 @@
 						<p class="about-intro">Away from the timeline, I'm always making something: prototyping my own
 							games, running a Call of Cthulhu campaign for my friends, or fixing my 3D printer (again).
 							I'm into horror, punk and anything a bit weird, which probably explains this website.</p>
-						<a href="https://throne.com/editornixie" class="btn btn-ghost about-wishlist" target="_blank"
-							rel="noopener noreferrer" data-umami-event="Wishlist click">My Throne wishlist <span
-								aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
 					</div>
 				</div>
 			</div>
 
-			<div class="about-grid">
-
-				<!-- Style -->
-				<div class="panel">
-					<div class="panel-bar">
-						<span class="panel-label">STYLE</span>
-						<span class="panel-tc" aria-hidden="true">TC 00:01:36:04</span>
-					</div>
-					<div class="panel-body">
+			<!-- Style, tools and background in one panel, three columns -->
+			<div class="panel">
+				<div class="panel-bar">
+					<span class="panel-label">STYLE / TOOLS / HISTORY</span>
+					<span class="panel-tc" aria-hidden="true">TC 00:01:36:04</span>
+				</div>
+				<div class="panel-body about-grid">
+					<div class="about-col">
 						<h3>How I edit</h3>
 						<ul class="style-list" aria-label="Editing style">
 							<li>Long form: hours of footage → the best 10–20 minutes</li>
@@ -361,15 +416,7 @@
 							<li>Shorts that open on the best moment</li>
 						</ul>
 					</div>
-				</div>
-
-				<!-- Tools -->
-				<div class="panel">
-					<div class="panel-bar">
-						<span class="panel-label">TOOLS</span>
-						<span class="panel-tc" aria-hidden="true">TC 00:01:44:20</span>
-					</div>
-					<div class="panel-body">
+					<div class="about-col">
 						<h3>What I use</h3>
 						<ul class="tools-list" aria-label="Software tools">
 							<li><img src="images/icons8-adobe-premiere-pro-96.webp" alt="" class="tool-icon"
@@ -380,22 +427,13 @@
 									aria-hidden="true" width="28" height="28" loading="lazy">Photoshop</li>
 						</ul>
 					</div>
-				</div>
-
-				<!-- History – full width -->
-				<div class="panel panel-full">
-					<div class="panel-bar">
-						<span class="panel-label">HISTORY</span>
-						<span class="panel-tc" aria-hidden="true">TC 00:01:58:10</span>
-					</div>
-					<div class="panel-body">
+					<div class="about-col">
 						<h3>Where I started</h3>
 						<p>I started editing in 2021 for the streamer DukTV, then took a break to study Game Design and
 							Development at university, so I know my way around games and the jokes that come with them.
 							I've been back editing consistently since the start of 2025.</p>
 					</div>
 				</div>
-
 			</div>
 		</section>
 
@@ -455,8 +493,8 @@
 							<span class="step-num" aria-hidden="true">04</span>
 							<div>
 								<strong>Revisions, then payment.</strong>
-								<span>Unlimited fixes if it doesn't match the brief. Once you're happy with it,
-									you pay by PayPal in USD.</span>
+								<span>Unlimited fixes to match the brief, as long as you ask within 7 days of
+									delivery. Once you're happy with it, you pay by PayPal in USD.</span>
 							</div>
 						</li>
 					</ol>
@@ -483,8 +521,30 @@
 					<span class="panel-label">FAQ</span>
 					<span class="panel-tc" aria-hidden="true">TC 00:02:38:04</span>
 				</div>
-				<div class="panel-body">
-					<h3>Quick answers</h3>
+				<!-- Header row: heading + intro, "ask me" on the right. Below: questions
+				     at full width, grouped by "group" in data/site.json, first one open. -->
+				<div class="panel-body faq-body">
+					<div class="faq-aside">
+						<div class="faq-head-text">
+							<h3>Quick answers</h3>
+							<p class="faq-intro">The things creators usually ask before booking. Something not here?
+								Ask me, I don't mind.</p>
+						</div>
+						<div class="faq-ask">
+							<button type="button" class="btn btn-ghost faq-ask-btn" data-copy-contact="discord"
+								data-umami-event="Contact click" data-umami-event-platform="discord"
+								data-umami-event-from="faq">
+								<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="currentColor">
+									<path
+										d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
+								</svg>
+								Ask on Discord
+							</button>
+							<a href="mailto:hello@nxrnt.com" class="faq-ask-email" data-umami-event="Contact click"
+								data-umami-event-platform="email" data-umami-event-from="faq">or email
+								hello@nxrnt.com</a>
+						</div>
+					</div>
 					<div class="faq-list" id="faq-list"></div>
 				</div>
 			</div>
@@ -495,9 +555,16 @@
 					<span class="panel-label">TOS</span>
 					<span class="panel-tc" aria-hidden="true">TC 00:02:51:08</span>
 				</div>
-				<div class="panel-body">
-					<h3>Terms of service</h3>
-					<div class="tos-grid" id="tos-list"></div>
+				<!-- Numbered clauses (1, 1.1…) so terms can be quoted in a DM: "see 2.1" -->
+				<div class="panel-body tos-body">
+					<div class="tos-head">
+						<div>
+							<h3>Terms of service</h3>
+							<p class="tos-summary" id="tos-summary" hidden></p>
+						</div>
+						<span class="tos-updated" id="tos-updated" hidden></span>
+					</div>
+					<ol class="tos-grid" id="tos-list"></ol>
 				</div>
 			</div>
 		</section>
@@ -516,20 +583,27 @@
 						decoding="async">
 
 					<h2 class="section-heading cta-heading" id="contact-heading">Let's cut something.</h2>
-					<p class="cta-sub">I've got room for new clients. Message me on Discord or X with your channel
-						link and what you're after. I usually reply within a day. Not sure yet? Your first 2
-						Shorts are half price, or I'll edit a short segment of a long-form video as a test.</p>
+					<p class="cta-sub">I've got room for new clients. Not sure yet? Your first 2 Shorts are half
+						price, or I'll edit a 3–5 minute segment of a long-form video for free as a test.</p>
+
+					<!-- What to send: rendered by js/main.js from data/site.json ("brief"),
+					     above the buttons so it's read before anyone leaves for Discord or X -->
+					<div class="cta-brief" id="brief" hidden>
+						<h3 class="cta-brief-title">In your message, send me</h3>
+						<ol class="brief-list" id="brief-list"></ol>
+					</div>
 
 					<div class="cta-buttons">
-						<a href="https://discord.com/users/511519454098620418" class="btn btn-discord" target="_blank"
-							rel="noopener noreferrer" data-umami-event="Contact click"
-							data-umami-event-platform="discord">
+						<!-- Copies the username (Discord has no reliable "message me" link);
+						     the toast offers the profile. Wired up in js/main.js renderContacts() -->
+						<button type="button" class="btn btn-discord" data-copy-contact="discord"
+							data-umami-event="Contact click" data-umami-event-platform="discord">
 							<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="currentColor">
 								<path
 									d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z" />
 							</svg>
-							Message on Discord
-						</a>
+							Discord: Nxrnt
+						</button>
 						<a href="https://x.com/EditorNixie" class="btn btn-x" target="_blank" rel="noopener noreferrer"
 							data-umami-event="Contact click" data-umami-event-platform="x">
 							<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="currentColor">
@@ -540,24 +614,17 @@
 						</a>
 					</div>
 
+					<p class="cta-reply">Discord and X: replies within 24 hours.</p>
+
 					<a href="mailto:hello@nxrnt.com" class="cta-email" data-umami-event="Contact click"
-						data-umami-event-platform="email">or email hello@nxrnt.com</a>
+						data-umami-event-platform="email">or email hello@nxrnt.com <span class="cta-email-note">(replies
+							within 2 days)</span></a>
 
 					<img src="images/cat.gif" alt="" aria-hidden="true" class="cta-cat" width="80">
 
 				</div>
 			</div>
 
-			<!-- Rendered by js/main.js from data/site.json ("brief") -->
-			<div class="panel" id="brief" hidden>
-				<div class="panel-bar">
-					<span class="panel-label">BRIEF</span>
-				</div>
-				<div class="panel-body">
-					<h3>What to send</h3>
-					<ul class="brief-list" id="brief-list" aria-label="What to include in your message"></ul>
-				</div>
-			</div>
 
 		</section>
 
@@ -576,6 +643,9 @@
 					data-umami-event-from="footer">Editor<span class="wordmark-accent">Nixie</span></a>
 				<p class="footer-tagline">I edit funny Shorts and YouTube videos for creators, from gaming to IRL.</p>
 				<p class="footer-based">Based in the UK, editing for creators worldwide.</p>
+				<a href="https://throne.com/editornixie" class="footer-wishlist" target="_blank"
+					rel="noopener noreferrer" data-umami-event="Wishlist click">My Throne wishlist <span
+						aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
 			</div>
 
 			<div class="footer-col footer-col--contact">
@@ -666,6 +736,19 @@
 		<div class="player-bar panel-bar">
 			<span class="panel-label player-title" id="player-title"></span>
 			<div class="player-actions">
+				<!-- Previous / next playable card in the same grid (js/main.js stepPlayer) -->
+				<button type="button" class="player-step" id="player-prev" aria-label="Previous video">
+					<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+						stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M10 3 5 8l5 5" />
+					</svg>
+				</button>
+				<button type="button" class="player-step" id="player-next" aria-label="Next video">
+					<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
+						stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+						<path d="m6 3 5 5-5 5" />
+					</svg>
+				</button>
 				<a class="player-external" id="player-external" target="_blank" rel="noopener noreferrer"></a>
 				<button type="button" class="player-close" id="player-close" aria-label="Close video">×</button>
 			</div>

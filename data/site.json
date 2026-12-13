@@ -8,7 +8,7 @@
     {
       "name": "Long form",
       "format": "VOD or recording → 10–20 min YouTube video",
-      "includes": "Same style, full length. 50% upfront. Not sure yet? I'll edit a short segment first so you can test me.",
+      "includes": "Same style, full length. 50% upfront. Not sure yet? I'll edit a 3–5 minute segment for free first, so you can test me.",
       "price": "from $100 USD",
       "turnaround": "1 week",
       "turnaroundDays": 7
@@ -16,7 +16,7 @@
     {
       "name": "Short form",
       "format": "Shorts · TikTok · Reels (9:16)",
-      "includes": "Cuts, captions, memes and simple effects. Trying me out? Your first 2 Shorts are half price.",
+      "includes": "Cuts, captions, memes and simple effects. Trying me out? Your first 2 Shorts are half price (from $10 each).",
       "price": "from $20 USD",
       "turnaround": "2 days",
       "turnaroundDays": 2
@@ -26,29 +26,22 @@
     {
       "type": "email",
       "value": "hello@nxrnt.com",
-      "card": true,
-      "header": true,
-      "hint": "Click to email · replies within 2 days"
+      "header": true
     },
     {
       "type": "x",
       "value": "EditorNixie",
-      "card": true,
-      "header": true,
-      "hint": "DMs open · replies within 24 hours"
+      "header": true
     },
     {
       "type": "discord",
       "value": "Nxrnt",
-      "card": true,
       "header": false,
-      "id": "511519454098620418",
-      "hint": "Click to copy · replies within 24 hours"
+      "id": "511519454098620418"
     },
     {
       "type": "youtube",
       "value": "NixieDev",
-      "card": false,
       "header": false
     }
   ],
@@ -72,62 +65,81 @@
   ],
   "faq": [
     {
+      "group": "Trying me out",
       "q": "Can I try you out first?",
-      "a": "Yes. For Shorts, your first 2 are half price. For long form, I don't do a full video as a trial, but I'll edit a short segment of one so you can see how I work before you commit."
+      "a": "Yes. For Shorts, your first 2 are half price (from $10 each). For long form, I don't do a full video as a trial, but I'll edit a 3–5 minute segment for free so you can see how I work before you commit."
     },
     {
+      "group": "Trying me out",
+      "q": "Does the half-price trial work with the bulk deal?",
+      "a": "No, it's one or the other. New clients can take the half-price first 2 Shorts, or the bulk deal while it's on (order 6 Shorts, pay for 4). Pick whichever suits you."
+    },
+    {
+      "group": "Trying me out",
+      "q": "How many revisions do I get?",
+      "a": "As many as it takes to match the brief, as long as you ask within 7 days of delivery. New ideas that go beyond the original brief are quoted separately."
+    },
+    {
+      "group": "Sending footage",
       "q": "How do I send footage?",
       "a": "Streaming on Twitch? Add me as an editor on your channel and send the VOD or clip link. Not comfortable adding an editor? Download the VOD and send it as a file instead. Recorded footage? Any share link works: Google Drive, Dropbox, WeTransfer, or anything else I can download from. Add timestamps or markers if you've already picked the moments you want."
     },
     {
+      "group": "Sending footage",
       "q": "Will my VOD expire?",
-      "a": "Twitch deletes VODs after a set time. Send the link soon after streaming, or highlight the VOD so Twitch keeps it."
+      "a": "It can. Twitch deletes VODs after a set time, so send the link soon after you stream, or highlight the VOD so Twitch keeps it."
     },
     {
-      "q": "Do you make thumbnails?",
-      "a": "Thumbnails aren't my speciality, so I don't offer them."
-    },
-    {
+      "group": "What you get",
       "q": "What do I get back?",
       "a": "An upload-ready MP4 at 1080p. Shorts come in vertical 1080×1920."
     },
     {
+      "group": "What you get",
+      "q": "Do you make thumbnails?",
+      "a": "No. Thumbnails aren't my speciality, so I stick to the edit."
+    },
+    {
+      "group": "What you get",
       "q": "Do you work with clients outside the UK?",
-      "a": "Yes. I'm based in the UK and work with creators worldwide. Payment is via PayPal in USD, and my local time is shown at the top of the page."
+      "a": "Yes. I'm based in the UK and work with creators worldwide. Payment is by PayPal in USD, and my local time is at the top of the page so you know when I'm likely to reply."
     }
   ],
+  "tosSummary": "The short version: you pay in USD by PayPal once you're happy, long form needs a 50% deposit, and fixes to match the brief are free for 7 days.",
+  "tosUpdated": "13 December 2026",
   "tos": [
     {
       "heading": "Pricing & payment",
       "items": [
-        "All pricing in USD",
-        "Payment via PayPal only",
-        "Payment due within 7 days of the final version, unless we've agreed otherwise",
-        "If a long-form project is cancelled after work has started, the 50% deposit isn't refunded"
+        "All prices are in USD.",
+        "Payment is by PayPal only.",
+        "Payment is due within 7 days of the final version, unless we've agreed otherwise.",
+        "If a long-form project is cancelled after work has started, the 50% deposit isn't refunded."
       ]
     },
     {
       "heading": "Revisions",
       "items": [
-        "Revision requests within 7 days of delivery"
+        "Unlimited revisions to match the brief, as long as you ask within 7 days of delivery.",
+        "Changes beyond the original brief are quoted separately."
       ]
     },
     {
       "heading": "Credits & portfolio",
       "items": [
         "Credit to @EditorNixie or nxrnt.com is appreciated.",
-        "I retain the right to use completed work for portfolio purposes once uploaded"
+        "Once you've uploaded a video, I can show it in my portfolio."
       ]
     },
     {
       "heading": "General terms",
       "items": [
-        "I reserve the right to refuse any project"
+        "I can turn down any project."
       ]
     }
   ],
   "privacy": {
-    "updated": "3 December 2026",
+    "updated": "13 December 2026",
     "sections": [
       {
         "heading": "Who I am",
@@ -143,7 +155,7 @@
       },
       {
         "heading": "Other services this site uses",
-        "text": "Video thumbnails, titles and view counts load from YouTube (Google), and videos play through YouTube when you click one or when a muted preview plays (when you hover over a project, or as it passes the middle of the screen on a phone). Fonts load from Google Fonts. The site is hosted on GitHub Pages and delivered through Cloudflare. These services receive your IP address when your browser loads from them, under their own privacy policies."
+        "text": "Video thumbnails, titles and view counts load from YouTube (Google), and videos play through YouTube when you click one or when a muted preview plays (when you hover over a project on a computer). The site is hosted on GitHub Pages and delivered through Cloudflare. These services receive your IP address when your browser loads from them, under their own privacy policies."
       },
       {
         "heading": "Cookies and storage",

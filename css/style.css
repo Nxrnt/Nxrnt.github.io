@@ -142,7 +142,6 @@ blockquote {
   --panel-border: 1px solid var(--grey-600);
   --max-w: 1100px;
   --gap: 1rem;
-  --short-w: 200px; /* Short card width; square cards match its height */
   --pad: 1.5rem;
 }
 
@@ -223,6 +222,40 @@ img {
 }
 
 /* Screen-reader only */
+/* Skip link: off screen until focused (first Tab), then top-left */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1000;
+  padding: 0.7rem 1rem;
+  background: var(--gold);
+  color: var(--black);
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+
+.skip-link:hover {
+  color: var(--black);
+}
+
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+
+/* main takes focus from the skip link; no ring around the whole page */
+main:focus {
+  outline: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -328,6 +361,15 @@ img {
 
 .nav-list a:hover {
   color: var(--bone);
+}
+
+/* Section on screen (js/main.js initNavCurrent) */
+.nav-list a[aria-current] {
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
 }
 
 /* Right side of header: nav links | social icons */
@@ -460,6 +502,19 @@ img {
   font-size: 0.6875rem;
   color: var(--ash);
   flex-shrink: 0;
+}
+
+.sale-note {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.6875rem;
+  color: var(--ash);
+  flex-shrink: 0;
+}
+
+@media (max-width: 1100px) {
+  .sale-note {
+    display: none;
+  }
 }
 
 .sale-close {
@@ -925,10 +980,6 @@ img {
 }
 
 /* Throne wishlist link, under the About intro */
-.about-wishlist {
-  margin-top: 0.5rem;
-}
-
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -956,25 +1007,6 @@ h3:hover {}
 /* =====================
    WORK SECTION
    ===================== */
-.work-carousel-section {
-  margin-bottom: 2rem;
-}
-
-.work-carousel-section:last-child {
-  margin-bottom: 0;
-}
-
-/* Divider between the short form and long form rows. The row above already
-   has bottom padding (carousel-wrap), so its own margin is trimmed. */
-.work-carousel-section:has(+ .work-carousel-section) {
-  margin-bottom: 0.25rem;
-}
-
-.work-carousel-section + .work-carousel-section {
-  border-top: 1px solid var(--grey-600);
-  padding-top: 1.25rem;
-}
-
 .work-intro {
   margin: -0.5rem 0 1.5rem;
   color: var(--ash);
@@ -1010,66 +1042,7 @@ h3:hover {}
   .work-hint--touch { display: inline; }
 }
 
-.work-carousel-label {
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ash);
-}
-
-/* Label on the left, speed buttons on the far right */
-.carousel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.6rem;
-}
-
-/* Hide the pause button when the row is too short to scroll */
-.carousel-header:has(+ .carousel-wrap .is-static) .carousel-pause {
-  display: none;
-}
-
-.carousel-pause {
-  flex-shrink: 0;
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ash);
-  background: var(--grey-800);
-  border: 1px solid var(--grey-600);
-  border-radius: 3px;
-  padding: 0.3rem 0.65rem;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-
-.carousel-pause:hover {
-  color: var(--bone);
-  border-color: var(--gold);
-}
-
-.carousel-pause[aria-pressed="true"] {
-  color: var(--black);
-  background: var(--gold);
-  border-color: var(--gold);
-}
-
-.carousel-pause:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-
-@media (pointer: coarse) {
-  .carousel-pause {
-    padding: 0.6rem 0.8rem;
-  }
-}
-
-/* Work carousel cards */
+/* Work cards */
 .work-card {
   display: flex;
   flex-direction: column;
@@ -1084,7 +1057,7 @@ h3:hover {}
 }
 
 .work-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--gold);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
@@ -1094,28 +1067,27 @@ h3:hover {}
   position: relative;
 }
 
-.work-card--short {
-  width: var(--short-w);
-}
-
 .work-card--short .card-thumb {
   aspect-ratio: 9 / 16;
 }
 
-/* Square promos: 1:1, same height as a Short (so wider, not taller).
-   The 2px is the card's left + right border. */
-.work-card--square {
-  width: calc((var(--short-w) - 2px) * 16 / 9 + 2px);
+/* Square promos sit in the Shorts grid: same 9:16 frame, the square
+   picture centred in it (the caption covers the bottom band) */
+.work-card--square .card-thumb {
+  aspect-ratio: 9 / 16;
 }
 
-.work-card--square .card-thumb {
+.work-card--square .card-thumb img,
+.work-card--square .card-thumb video {
+  top: 50%;
+  bottom: auto;
+  height: auto;
   aspect-ratio: 1 / 1;
+  transform: translateY(-50%);
 }
 
 .work-card--short .card-thumb img,
-.work-card--short .card-thumb video,
-.work-card--square .card-thumb img,
-.work-card--square .card-thumb video {
+.work-card--short .card-thumb video {
   object-fit: cover;
 }
 
@@ -1134,10 +1106,6 @@ h3:hover {}
   -webkit-backdrop-filter: blur(8px);
   border-radius: 0 0 3px 3px; /* card is 4px with a 1px border */
   pointer-events: none; /* clicks fall through to the card → player */
-}
-
-.work-card--long {
-  width: 300px;
 }
 
 .work-card--long .card-thumb {
@@ -1295,6 +1263,207 @@ h3:hover {}
   text-overflow: ellipsis;
 }
 
+
+/* =====================
+   WORK ROWS
+   One row per format holding every video. It moves only when the
+   visitor swipes, scrolls, drags (mouse) or uses the arrows
+   (js/main.js initWorkRow). The row runs to the panel's edges; the
+   first card lines up with the text above it.
+   ===================== */
+.work-group + .work-group {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--grey-600);
+}
+
+.work-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.work-group-title {
+  font-size: 1.5rem;
+}
+
+/* Card count, boxed like the panel timecodes */
+.work-group-count {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ash);
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--grey-600);
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-arrows {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.work-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--grey-800);
+  border: 1px solid var(--grey-600);
+  border-radius: var(--radius);
+  color: var(--bone);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.work-arrow[hidden] {
+  display: none;
+}
+
+.work-arrow:hover:not(:disabled) {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.work-arrow:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.work-arrow:disabled {
+  color: var(--grey-600);
+  background: transparent;
+  cursor: default;
+}
+
+.work-arrow:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.work-row {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--pad);
+  margin: 0 calc(-1 * var(--pad));
+  padding: 0.35rem var(--pad) 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--grey-600) transparent;
+  /* Edge fades only on the sides that have more to scroll to (classes
+     from js/main.js), so the first card never looks cut off */
+  --fade-l: black;
+  --fade-r: black;
+  -webkit-mask-image: linear-gradient(90deg, var(--fade-l), black 4rem, black calc(100% - 4rem), var(--fade-r));
+  mask-image: linear-gradient(90deg, var(--fade-l), black 4rem, black calc(100% - 4rem), var(--fade-r));
+}
+
+.work-row.more-before { --fade-l: transparent; }
+.work-row.more-after  { --fade-r: transparent; }
+
+.work-row.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.work-row.is-dragging .work-card {
+  pointer-events: none; /* no hover lift or preview mid-drag */
+}
+
+.work-item {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.work-row--short .work-item {
+  width: 200px;
+}
+
+.work-row--long .work-item {
+  width: 320px;
+}
+
+.work-item > .work-card {
+  width: 100%;
+}
+
+.work-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* Thumbnail zooms a touch inside its frame on hover */
+.work-card .card-thumb img {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.work-card--square .card-thumb img {
+  transition: none; /* centred with a transform of its own */
+}
+
+.work-card:hover .card-thumb img {
+  transform: scale(1.03);
+}
+
+.work-card--square:hover .card-thumb img {
+  transform: translateY(-50%);
+}
+
+html[data-motion="reduce"] .work-card,
+html[data-motion="reduce"] .work-card .card-thumb img,
+html[data-motion="reduce"] .work-arrow {
+  transition: none;
+}
+
+html[data-motion="reduce"] .work-card:hover {
+  transform: none;
+}
+
+html[data-motion="reduce"] .work-card--short:hover .card-thumb img,
+html[data-motion="reduce"] .work-card--long:hover .card-thumb img {
+  transform: none;
+}
+
+/* Touch screens: snap card to card when a swipe ends */
+@media (pointer: coarse) {
+  .work-row {
+    scroll-snap-type: x mandatory;
+  }
+
+  .work-item {
+    scroll-snap-align: start;
+  }
+
+  .work-arrow {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 680px) {
+  .work-row {
+    gap: 0.75rem;
+  }
+
+  .work-row--short .work-item {
+    width: min(46vw, 200px);
+  }
+
+  .work-row--long .work-item {
+    width: 82%;
+  }
+
+  .work-group-title {
+    font-size: 1.3rem;
+  }
+}
+
 /* =====================
    CLIENT CAROUSEL
    ===================== */
@@ -1355,13 +1524,6 @@ h3:hover {}
   user-select: none;
 }
 
-/* Work row with too few cards to scroll: centred, no loop */
-.carousel-track.is-static {
-  width: auto;
-  justify-content: center;
-  flex-wrap: wrap;
-  padding: 0 1.5rem;
-}
 
 /* Compact card: small avatar, name and subs stacked beside it, in a faint
    box (same look as the panels, quieter). Fixed width so every creator
@@ -1528,23 +1690,39 @@ h3:hover {}
 
 .about-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gap);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+  gap: 2rem;
 }
 
-.panel-full {
-  grid-column: 1 / -1;
+/* Columns divided by a hairline, like clips on the timeline */
+.about-col + .about-col {
+  padding-left: 2rem;
+  border-left: 1px solid var(--grey-600);
 }
 
-.about-grid .panel-body p,
-.about-grid .panel-body li {
+.about-grid p,
+.about-grid li {
   color: var(--ash);
   font-size: 0.95rem;
   line-height: 1.65;
 }
 
-.about-grid .panel-body p {
+.panel-body.about-grid p {
   max-width: 68ch;
+}
+
+@media (max-width: 900px) {
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .about-col:last-child {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-top: 1.5rem;
+    border-left: 0;
+    border-top: 1px solid var(--grey-600);
+  }
 }
 
 .about-grid h3 {
@@ -1883,6 +2061,19 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
   color: var(--ash);
 }
 
+.hero-offer {
+  margin-top: 1.1rem;
+  max-width: 44ch;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--ash);
+}
+
+.hero-offer strong {
+  font-weight: 600;
+  color: var(--gold);
+}
+
 .local-time {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace !important;
   font-size: 0.78rem;
@@ -1890,46 +2081,61 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
   margin-top: 0.25rem;
 }
 
-.contact-links {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--gap);
-}
-
-.contact-card {
-  display: flex;
-  flex-direction: column;
-  text-decoration: none;
-  color: var(--bone);
-  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
-.contact-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--gold);
-  box-shadow: var(--panel-shadow), 0 0 20px rgba(240, 160, 48, 0.1);
-}
-
-.contact-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-height: 72px;
-  justify-content: center;
-}
-
-.contact-handle {
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.85rem;
-  color: var(--gold);
-  letter-spacing: 0.03em;
-}
-
 /* CTA contact block */
 .cta-panel {
   text-align: center;
   position: relative;
   overflow: hidden;
+  /* The page builds to this: gold edge and a gold-tinted bar */
+  border-color: rgba(240, 160, 48, 0.55);
+}
+
+.cta-panel > .panel-bar {
+  background: rgba(240, 160, 48, 0.08);
+  border-bottom-color: rgba(240, 160, 48, 0.35);
+}
+
+.cta-panel > .panel-bar .panel-label {
+  color: var(--gold);
+}
+
+.cta-panel:hover {
+  border-color: var(--gold);
+}
+
+/* "In your message, send me": numbered, left-aligned, above the buttons */
+.cta-brief {
+  width: 100%;
+  max-width: 760px;
+  text-align: left;
+}
+
+.cta-brief[hidden] {
+  display: none;
+}
+
+.cta-brief-title {
+  margin-bottom: 0.75rem;
+  text-align: center;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ash);
+  font-variant-ligatures: normal;
+  font-feature-settings: normal;
+}
+
+.cta-reply {
+  margin-top: -0.75rem;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  color: var(--ash);
+}
+
+.cta-email-note {
+  white-space: nowrap;
 }
 
 .cta-body {
@@ -2011,10 +2217,20 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
 }
 
 .cta-email {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.4em;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  margin-top: -0.75rem;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.78rem;
   color: var(--ash);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--grey-600);
+  text-underline-offset: 3px;
   letter-spacing: 0.03em;
 }
 
@@ -2045,27 +2261,32 @@ html:not([data-motion="reduce"]) .queue-panel.is-playing .queue-progress-fill {
   gap: 0.65rem;
 }
 
+.brief-list {
+  list-style: none;
+  counter-reset: brief;
+}
+
 .brief-list li {
+  counter-increment: brief;
   background: var(--grey-800);
   border: 1px solid var(--grey-600);
   border-radius: 3px;
-  padding: 0.75rem 0.9rem 0.75rem 2.4rem;
+  padding: 0.75rem 0.9rem 0.75rem 2.6rem;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
 }
 
-/* Empty checkbox, timeline-marker style */
+/* Number, in the timecode style */
 .brief-list li::before {
-  content: '';
+  content: counter(brief, decimal-leading-zero);
   position: absolute;
   left: 0.9rem;
-  top: 0.95rem;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 1.5px solid var(--gold);
-  border-radius: 2px;
+  top: 0.8rem;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  color: var(--gold);
 }
 
 .brief-list strong {
@@ -2149,13 +2370,86 @@ html:has(.info-dialog[open]) {
   scroll-margin-top: var(--top-offset, 64px);
 }
 
+.tos-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1.75rem;
+}
+
+.tos-head h3 {
+  margin-bottom: 0.5rem;
+}
+
+.tos-summary {
+  max-width: 60ch;
+  color: var(--ash);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.tos-updated {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  color: var(--ash);
+  white-space: nowrap;
+}
+
+/* Clauses: 2 columns on wide screens, 1 on phones */
 .tos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1.25rem 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 3rem;
+  list-style: none;
 }
 
 .tos-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--grey-600);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.tos-heading .tos-num {
+  color: var(--gold);
+}
+
+.tos-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+.tos-items li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.5rem;
+  color: var(--ash);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.tos-num {
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ash);
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.12em;
+}
+
+/* Privacy pop-up headings reuse .tos-heading as a small label */
+.privacy-block .tos-heading {
+  display: block;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6875rem;
   font-weight: 500;
@@ -2164,35 +2458,114 @@ html:has(.info-dialog[open]) {
   color: var(--ash);
   padding-bottom: 0.5rem;
   margin-bottom: 0.65rem;
-  border-bottom: 1px solid var(--grey-600);
 }
 
-.tos-group .style-list li {
-  font-size: 0.92rem;
-  line-height: 1.55;
+@media (max-width: 760px) {
+  .tos-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .tos-head {
+    margin-bottom: 1.25rem;
+  }
 }
 
 /* FAQ */
+.faq-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+/* Header row: heading + intro on the left, "ask me" on the right */
+.faq-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.faq-aside h3 {
+  margin-bottom: 0.5rem;
+}
+
+.faq-intro {
+  max-width: 52ch;
+  color: var(--ash);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.faq-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.faq-ask-btn {
+  gap: 0.5rem;
+}
+
+.faq-ask-email {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  color: var(--ash);
+  text-decoration: underline;
+  text-decoration-color: var(--grey-600);
+  text-underline-offset: 3px;
+}
+
+.faq-ask-email:hover {
+  color: var(--gold);
+  text-decoration-color: currentColor;
+}
+
 .faq-list {
   display: flex;
   flex-direction: column;
+}
+
+/* Group label, like a bin name in the project panel */
+.faq-group {
+  margin: 1.75rem 0 0.5rem;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.faq-group:first-child {
+  margin-top: 0;
 }
 
 .faq-item {
   border-top: 1px solid var(--grey-600);
 }
 
-.faq-item:last-child {
+.faq-item:last-child,
+.faq-item:has(+ .faq-group) {
   border-bottom: 1px solid var(--grey-600);
 }
 
 .faq-item summary {
   list-style: none;
   cursor: pointer;
-  padding: 0.9rem 2rem 0.9rem 0;
-  position: relative;
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) 1.25rem;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 1rem 0.25rem 1rem 0;
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  line-height: 1.4;
   color: var(--bone);
   transition: color 0.15s;
 }
@@ -2201,22 +2574,37 @@ html:has(.info-dialog[open]) {
   display: none;
 }
 
-.faq-item summary::after {
-  content: '+';
-  position: absolute;
-  right: 0.25rem;
-  top: 50%;
-  transform: translateY(-50%);
+.faq-num {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 1.1rem;
-  color: var(--gold);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ash);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plus that turns into a minus (the vertical bar folds away) */
+.faq-item summary::after {
+  content: '';
+  justify-self: end;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(var(--gold), var(--gold)) center / 12px 2px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) center / 2px 12px no-repeat;
+  transition: background-size 0.2s ease;
 }
 
 .faq-item[open] summary::after {
-  content: '−';
+  background-size: 12px 2px, 2px 0;
 }
 
-.faq-item summary:hover {
+.faq-item summary:hover,
+.faq-item[open] summary {
+  color: var(--gold);
+}
+
+.faq-item[open] .faq-num {
   color: var(--gold);
 }
 
@@ -2225,64 +2613,131 @@ html:has(.info-dialog[open]) {
   outline-offset: 2px;
 }
 
-.faq-item p {
+.faq-item .faq-a {
+  max-width: 62ch;
+  padding: 0 1.75rem 1.15rem 3.1rem;
   color: var(--ash);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   line-height: 1.65;
-  padding: 0 0 1rem;
-  max-width: none;
+}
+
+/* Smooth open/close where the browser supports animating to auto height */
+@supports (interpolate-size: allow-keywords) {
+  .faq-list {
+    interpolate-size: allow-keywords;
+  }
+
+  .faq-item::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.25s ease, content-visibility 0.25s allow-discrete;
+  }
+
+  .faq-item[open]::details-content {
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-item::details-content,
+  .faq-item summary::after {
+    transition: none;
+  }
+}
+
+html[data-motion="reduce"] .faq-item::details-content,
+html[data-motion="reduce"] .faq-item summary::after {
+  transition: none;
+}
+
+@media (max-width: 680px) {
+  .faq-item summary {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 1.25rem;
+    min-height: 44px;
+  }
+
+  .faq-item .faq-a {
+    padding: 0 0.5rem 1.1rem 2.75rem;
+  }
+
+  .faq-ask-btn,
+  .faq-ask-email {
+    min-height: 44px;
+  }
+
 }
 
 /* Testimonials */
-/* Up to 3 per row (1 → 2 → 3 by width). Cards on an unfilled last row
-   stretch to fill it: 1 leftover goes full width, 2 leftovers go half each. */
+/* Testimonials use the work-row scroller (.work-row). Each card's basis is
+   a third (desktop), half (tablet) or most of the screen (phone); with
+   fewer cards than that they grow to share the width, with more the row
+   scrolls and the arrows show. */
 .testimonials {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--gap);
+  --t-gap: 1rem;
+  gap: var(--t-gap);
 }
 
-@media (min-width: 640px) and (max-width: 959px) {
-  .testimonials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .testimonial:nth-child(odd):last-child { grid-column: 1 / -1; }
+.testimonials > .testimonial-item {
+  flex: 1 0 calc((100% - 2 * var(--t-gap)) / 3);
+  min-width: 0;
 }
 
-@media (min-width: 960px) {
-  /* 6 tracks: normal cards span 2 (= thirds), leftovers span 3 or 6 */
-  .testimonials { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .testimonial { grid-column: span 2; }
-  .testimonial:nth-child(3n + 1):last-child { grid-column: 1 / -1; }
-  .testimonial:nth-child(3n + 1):nth-last-child(2),
-  .testimonial:nth-child(3n + 1):nth-last-child(2) + .testimonial { grid-column: span 3; }
+.testimonial-item > .testimonial {
+  width: 100%;
 }
 
+/* A single testimonial gets the whole row, so give the quote more presence */
+.testimonials > .testimonial-item:only-child blockquote p {
+  max-width: 68ch;
+  font-size: 1.25rem;
+}
+
+.testimonials-head h3 {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1099px) {
+  .testimonials > .testimonial-item {
+    flex-basis: calc((100% - var(--t-gap)) / 2);
+  }
+}
+
+@media (max-width: 759px) {
+  .testimonials {
+    --t-gap: 0.75rem;
+  }
+
+  .testimonials > .testimonial-item {
+    flex-basis: 86%;
+  }
+}
+
+/* One note per client: who, quote, then proof (the edit, the message) */
 .testimonial {
   background: var(--grey-800);
   border: 1px solid var(--grey-600);
-  border-radius: 3px;
-  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  padding: 1.25rem 1.35rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 0.9rem;
+  gap: 1.1rem;
+  transition: border-color 0.2s;
 }
 
-.testimonial blockquote p {
-  color: var(--bone);
-  font-size: 0.98rem;
-  line-height: 1.55;
+.testimonial:hover {
+  border-color: var(--ash);
 }
 
 .testimonial figcaption {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.8rem;
 }
 
 .testimonial-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
   border: 1px solid var(--grey-600);
   background: var(--grey-900);
   overflow: hidden;
@@ -2304,13 +2759,15 @@ html:has(.info-dialog[open]) {
 .testimonial-who {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   line-height: 1.3;
 }
 
 .testimonial-name {
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--bone);
+  text-decoration: none;
 }
 
 a.testimonial-name:hover {
@@ -2319,42 +2776,155 @@ a.testimonial-name:hover {
 
 .testimonial-role {
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--ash);
 }
 
-/* "2025–26 · Back since Dec 2026": working history, in the lead accent so
-   a returning client stands out (gold on --grey-800 passes AA) */
+/* How long we've worked together, as a timecode-style tag */
 .testimonial-history {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(240, 160, 48, 0.4);
+  border-radius: 3px;
   font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
   font-size: 0.6875rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--gold);
-  margin-top: 0.15rem;
+}
+
+.testimonial blockquote {
+  flex: 1;
+}
+
+.testimonial blockquote p {
+  max-width: 60ch;
+  color: var(--bone);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+/* The phrase that answers "can I trust them": marked like a selected clip */
+.testimonial mark {
+  background: linear-gradient(transparent 58%, rgba(240, 160, 48, 0.32) 58%);
+  color: inherit;
+  padding: 0 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.testimonial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--grey-600);
+}
+
+.testimonial-watch,
+.testimonial-shot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+
+.testimonial-watch {
+  color: var(--gold);
+}
+
+.testimonial-watch svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
 }
 
 .testimonial-shot-btn {
-  margin-left: auto;
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0.3rem 0.6rem;
-  background: var(--grey-900);
-  border: 1px solid var(--grey-600);
-  border-radius: 3px;
   color: var(--ash);
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
 }
 
-.testimonial-shot-btn:hover,
+.testimonial-watch:hover,
+.testimonial-shot-btn:hover {
+  text-decoration-color: currentColor;
+}
+
+.testimonial-shot-btn:hover {
+  color: var(--bone);
+}
+
+.testimonial-watch:focus-visible,
 .testimonial-shot-btn:focus-visible {
-  color: var(--gold);
-  border-color: var(--gold);
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Close of the section: the trial offer, right after the proof */
+.testimonials-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  margin-top: 0.25rem;
+  padding: 1rem 1.35rem;
+  border: 1px dashed rgba(240, 160, 48, 0.45);
+  border-radius: var(--radius);
+}
+
+.testimonials-cta p {
+  color: var(--ash);
+  font-size: 1rem;
+}
+
+.testimonials-cta strong {
+  color: var(--bone);
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .testimonial {
+    padding: 1.1rem;
+  }
+
+  .testimonial blockquote p {
+    font-size: 1rem;
+  }
+
+  .testimonial-watch,
+  .testimonial-shot-btn {
+    min-height: 44px;
+  }
+
+  .testimonials-cta .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .testimonial figcaption {
+    flex-wrap: wrap;
+  }
+
+  .testimonial-history {
+    margin-left: 0;
+  }
 }
 
 .shot-dialog {
@@ -2468,6 +3038,43 @@ html:has(.player[open]) {
 
 .player-close:hover {
   color: var(--gold);
+}
+
+/* Narrow Shorts player: "Watch on" drops so the title keeps its room
+   (the link still reads "YouTube ↗") */
+.player--short .player-external-long {
+  display: none;
+}
+
+/* Previous / next video in the same grid */
+.player-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--grey-600);
+  border-radius: 3px;
+  color: var(--bone);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.player-step:hover:not(:disabled) {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.player-step:disabled {
+  color: var(--grey-600);
+  cursor: default;
+}
+
+.player-step:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .player-stage {
@@ -2778,7 +3385,6 @@ html[data-motion="reduce"] .player-bigplay {
 }
 
 /* Copy-to-clipboard contacts (Discord) render as buttons */
-button.contact-card,
 button.social-icon {
   font: inherit;
   text-align: left;
@@ -2786,20 +3392,9 @@ button.social-icon {
   padding: 0;
 }
 
-button.contact-card {
-  width: 100%;
-}
-
 button.social-icon {
   background: none;
   border: 0;
-}
-
-.contact-hint {
-  font-family: 'IBM Plex Mono', 'IBM Plex Mono Fallback', monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  color: var(--ash);
 }
 
 /* Toast: "Copied Nxrnt…" */
@@ -2972,6 +3567,24 @@ html[data-motion="reduce"] .wip-dot {
   font-size: 1rem;
   line-height: 1.55;
   color: var(--bone);
+}
+
+.footer-wishlist {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 34px;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--ash);
+  text-decoration: underline;
+  text-decoration-color: var(--grey-600);
+  text-underline-offset: 3px;
+}
+
+.footer-wishlist:hover {
+  color: var(--gold);
+  text-decoration-color: currentColor;
 }
 
 .footer-based {
@@ -3333,10 +3946,6 @@ html[data-motion="reduce"] .motion-toggle-thumb {
   .hero-layout {
     grid-template-columns: 1fr;
   }
-
-  .contact-links {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* =====================
@@ -3412,36 +4021,45 @@ html[data-motion="reduce"] .motion-toggle-thumb {
     border-top: 1px solid var(--grey-800);
   }
 
-  /* Sale banner: two fixed rows, so it can't re-wrap when the font
-     swaps or the countdown changes length.
-       [BULK DEAL] Ends in 26d 3h 2m 1s
-       Order 6 Shorts, only pay for 4.
-     Close button stays clear of the text. */
+  /* Sale banner: one fixed row on phones, [LABEL] offer…, so the sticky
+     top stays short. The countdown and note are desktop only. */
   .sale-banner {
-    --sale-h: 3rem;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    align-items: center;
-    justify-items: start;
-    gap: 0.2rem 0.75rem;
-    padding: 0 2.75rem 0 1rem;
+    --sale-h: 2.5rem;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    padding: 0 3rem 0 1rem;
   }
 
-  .sale-banner.active,
-  .has-sale .sale-banner { display: grid; }
-
-  .sale-label { grid-area: 1 / 1; }
-  .sale-ends  { grid-area: 1 / 2; }
+  .sale-ends,
+  .sale-note {
+    display: none;
+  }
 
   .sale-text {
-    grid-area: 2 / 1 / 3 / -1;
-    max-width: 100%;
     text-align: left;
+    letter-spacing: 0;
+  }
+
+  .sale-label {
+    padding: 0.15rem 0.45rem;
+    letter-spacing: 0.1em;
   }
 
   .sale-close {
-    right: 0.5rem;
-    padding: 0.5rem 0.6rem;
+    right: 0;
+    width: 44px;
+    height: 100%;
+    padding: 0;
+  }
+
+  /* 44px tap targets */
+  .nav-toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .testimonial-shot-btn {
+    min-height: 44px;
   }
 
   /* About: stack avatar above the text instead of squeezing it */
@@ -3457,23 +4075,19 @@ html[data-motion="reduce"] .motion-toggle-thumb {
   }
 
   .about-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
   }
 
-  .panel-full {
-    grid-column: 1;
+  .about-col + .about-col {
+    padding-left: 0;
+    padding-top: 1.5rem;
+    border-left: 0;
+    border-top: 1px solid var(--grey-600);
   }
 
   .brief-list {
     grid-template-columns: 1fr;
-  }
-
-  :root {
-    --short-w: 160px;
-  }
-
-  .work-card--long {
-    width: 250px;
   }
 
   .carousel-track {
