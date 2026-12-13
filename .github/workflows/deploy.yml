@@ -74,7 +74,7 @@ jobs:
         run: python scripts/check-paths.py
 
       - name: Cache-bust CSS/JS with commit hash
-        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" index.html admin/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
