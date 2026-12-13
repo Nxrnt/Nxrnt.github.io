@@ -1,16 +1,15 @@
 /* Admin page for the work cards (nxrnt.com/admin/).
 
-   How it works
    - admin/vault.json holds a GitHub fine-grained token, encrypted with your
-     password: PBKDF2-SHA256 (600,000 rounds) → AES-256-GCM, via the
-     browser's Web Crypto. The password and the plain token never leave this
-     tab and are never stored; locking or reloading forgets them.
-   - Projects are read from data/projects/*.csv on GitHub (main branch).
-     Edits wait here until Publish, which writes every changed file in one
-     commit (Git Data API). That push runs the deploy, which fetches YouTube
-     and TikTok views and publishes the site.
-   - The site ignores the extra "TikTok Link" / "Instagram Link" columns;
-     scripts/fetch-tiktok.py reads TikTok Link at deploy time. */
+     password: PBKDF2-SHA256 (600,000 rounds) → AES-256-GCM, via Web Crypto.
+     The password and the plain token never leave this tab and are never
+     stored; locking or reloading forgets them.
+   - Projects are read from data/projects/*.csv on GitHub (main). Edits wait
+     in the bin until Publish, which writes every changed file in one commit.
+     That push runs the deploy (YouTube + TikTok views, then the site).
+   - Preview mode, on this Mac only: http://127.0.0.1:8770/admin/?demo
+     (python3 scripts/admin-preview.py). Loads the local CSVs, never talks to
+     GitHub, saves nothing. ?demo=lock and ?demo=setup show those screens. */
 
 'use strict';
 
@@ -23,24 +22,33 @@ const BASE_COLUMNS  = ['Client', 'Video Name', 'Link', 'Instagram Views', 'TikTo
 const EXTRA_COLUMNS = ['TikTok Link', 'Instagram Link'];
 const KDF_ROUNDS = 600000;
 
+const params = new URLSearchParams(location.search);
+const LOCAL  = ['127.0.0.1', 'localhost'].includes(location.hostname);
+const DEMO   = LOCAL && params.has('demo');
+
 const $ = id => document.getElementById(id);
 const state = {
   token: null,
-  files: {},        /* kind → { header, rows, sha } as loaded */
+  files: {},              /* kind → { header, sha } as loaded */
   rows:  { short: [], long: [] },
-  thumbs: [],       /* { path, base64 } waiting to be published */
-  dirty: false,
+  thumbs: [],             /* { path, base64, url } waiting to be published */
+  changes: 0,
   tab: 'short',
-  editing: null,    /* { kind, index } */
+  editing: null,          /* { kind, index } or null for a new project */
   live: { yt: {}, tiktok: {} },
 };
 
-/* ---------- small helpers ---------- */
+/* ---------- helpers ---------- */
 
-function status(text, kind = '') {
-  const el = $('status');
-  el.textContent = text || '';
-  el.className = 'status' + (kind ? ' ' + kind : '');
+let toastTimer = 0;
+function toast(text, kind = '') {
+  const el = $('toast');
+  clearTimeout(toastTimer);
+  if (!text) { el.hidden = true; return; }
+  el.textContent = text;
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.hidden = false;
+  if (kind !== 'error') toastTimer = setTimeout(() => { el.hidden = true; }, 4500);
 }
 
 const b64 = {
@@ -50,7 +58,7 @@ const b64 = {
   toText: str => new TextDecoder().decode(b64.toBytes(str.replace(/\s/g, ''))),
 };
 
-/* "86K" → 86000, "1.2M" → 1200000, "235,000" → 235000, "" → "" */
+/* "86K" → "86000", "1.2M" → "1200000", "235,000" → "235000", "" → "" (null = not a number) */
 function parseCount(v) {
   const s = String(v ?? '').trim().replace(/,/g, '');
   if (!s) return '';
@@ -71,9 +79,9 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
-function slug(text) {
-  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'thumb';
-}
+const slug = text => String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'thumb';
+const make = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- CSV (same rules as the site's parser) ---------- */
 
@@ -140,6 +148,10 @@ async function gh(path, opts = {}) {
 }
 
 async function readRepoFile(path) {
+  if (DEMO) {
+    const text = await fetch(`../${path}`, { cache: 'no-store' }).then(r => r.text());
+    return { text, sha: 'demo' };
+  }
   const data = await gh(`/repos/${REPO}/contents/${path}?ref=${BRANCH}`);
   return { text: b64.toText(data.content), sha: data.sha };
 }
@@ -188,95 +200,114 @@ async function decryptToken(vault, password) {
 
 function show(screen) {
   for (const id of ['unlock', 'setup', 'app']) $(id).hidden = id !== screen;
-  $('bar-actions').hidden = screen !== 'app';
+  document.body.dataset.screen = screen;
 }
 
 let vault = null;
 let failures = 0;
 
 async function start() {
-  if (!crypto?.subtle) { status('This page needs a secure (https) connection.', 'error'); return; }
+  if (DEMO) $('demo-strip').hidden = false;
+  if (!window.crypto?.subtle) { show('unlock'); $('unlock-msg').textContent = 'This page needs https.'; return; }
+  if (DEMO) {
+    const which = params.get('demo');
+    if (which === 'lock' || which === 'setup') return show(which === 'lock' ? 'unlock' : 'setup');
+    await openApp();
+    return;
+  }
   try {
     const res = await fetch('vault.json', { cache: 'no-store' });
     vault = res.ok ? await res.json() : null;
   } catch { vault = null; }
-  const wantSetup = new URLSearchParams(location.search).has('setup');
-  show(vault && !wantSetup ? 'unlock' : 'setup');
-  if (!vault) status('No vault yet: set up a token and password first.');
+  show(vault && !params.has('setup') ? 'unlock' : 'setup');
+}
+
+async function openApp() {
+  show('app');
+  await loadProjects();
 }
 
 $('unlock-form').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.submitter;
+  const msg = $('unlock-msg');
   btn.disabled = true;
-  status('Unlocking…');
+  btn.textContent = 'Unlocking…';
+  msg.textContent = '';
   try {
-    state.token = await decryptToken(vault, $('unlock-pw').value);
+    if (!DEMO) state.token = await decryptToken(vault, $('unlock-pw').value);
     $('unlock-pw').value = '';
     failures = 0;
-    status('');
-    await loadProjects();
-    show('app');
+    await openApp();
   } catch (err) {
     state.token = null;
     failures += 1;
-    status(err.status ? `GitHub said ${err.message}. The token may have expired: set up again.`
-                      : 'Wrong password.', 'error');
-    await new Promise(r => setTimeout(r, Math.min(8000, 500 * 2 ** failures))); /* slows guessing in this tab */
+    show('unlock');
+    msg.textContent = err.status ? `GitHub said ${err.message}. The token may have expired: set up again.` : 'Wrong password.';
+    $('unlock-pw').select();
+    await sleep(Math.min(8000, 500 * 2 ** failures)); /* slows guessing in this tab */
   } finally {
     btn.disabled = false;
+    btn.textContent = 'Unlock';
   }
 });
 
 $('setup-form').addEventListener('submit', async e => {
   e.preventDefault();
+  const msg = $('setup-msg');
   const token = $('setup-token').value.trim();
   const pw = $('setup-pw').value;
-  if (pw.length < 14) return status('Use at least 14 characters.', 'error');
-  if (pw !== $('setup-pw2').value) return status("The passwords don't match.", 'error');
+  if (!token) return (msg.textContent = 'Paste the GitHub token first.');
+  if (pw.length < 14) return (msg.textContent = 'Use at least 14 characters for the password.');
+  if (pw !== $('setup-pw2').value) return (msg.textContent = "The two passwords don't match.");
   const btn = e.submitter;
   btn.disabled = true;
   try {
+    if (DEMO) { await sleep(600); msg.textContent = 'Preview: nothing was saved.'; return; }
     state.token = token;
-    status('Checking the token…');
+    msg.textContent = 'Checking the token…';
     const repo = await gh(`/repos/${REPO}`);
-    if (!repo.permissions?.push) throw new Error('This token can read the repo but not write to it (Contents: Read and write).');
-    status('Encrypting…');
+    if (!repo.permissions?.push) throw new Error('this token can read the repo but not write to it (needs Contents: Read and write).');
+    msg.textContent = 'Encrypting…';
     const sealed = await encryptToken(token, pw);
     await commitFiles([{ path: VAULT, base64: b64.fromText(JSON.stringify(sealed, null, 2) + '\n') }],
       'Admin: update encrypted token');
     vault = sealed;
-    $('setup-form').reset();
-    status('Saved. The page is unlocked; next time use your password.', 'ok');
+    e.target.reset();
     history.replaceState(null, '', location.pathname);
-    await loadProjects();
-    show('app');
+    await openApp();
+    toast('Saved. Next time, unlock with your password.', 'ok');
   } catch (err) {
     state.token = null;
-    status(`Couldn't save: ${err.message}`, 'error');
+    msg.textContent = `Couldn't save: ${err.message}`;
   } finally {
     btn.disabled = false;
   }
 });
 
 $('lock').addEventListener('click', () => {
-  if (state.dirty && !confirm('You have unpublished changes. Lock anyway and lose them?')) return;
+  if (state.changes && !confirm('You have unpublished changes. Lock anyway and lose them?')) return;
+  state.changes = 0;
   location.reload();
 });
 
-window.addEventListener('beforeunload', e => { if (state.dirty) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (state.changes) e.preventDefault(); });
 
 /* ---------- load ---------- */
 
 async function loadProjects() {
-  status('Loading projects from GitHub…');
-  for (const [kind, path] of Object.entries(FILES)) {
-    const { text, sha } = await readRepoFile(path);
-    const [header = BASE_COLUMNS, ...rows] = parseCsv(text);
-    state.files[kind] = { header: header.map(h => h.trim()), sha };
-    state.rows[kind] = rows.map(r => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? '').trim()])));
+  $('bin').replaceChildren(make('p', 'bin-loading', 'Loading projects…'));
+  try {
+    for (const [kind, path] of Object.entries(FILES)) {
+      const { text, sha } = await readRepoFile(path);
+      const [header = BASE_COLUMNS, ...rows] = parseCsv(text);
+      state.files[kind] = { header: header.map(h => h.trim()), sha };
+      state.rows[kind] = rows.map(r => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? '').trim()])));
+    }
+  } catch (err) {
+    $('bin').replaceChildren(make('p', 'bin-loading', `Couldn't load projects: ${err.message}`));
+    return;
   }
-  /* Live counts for the list (may be missing locally) */
   const [yt, social] = await Promise.allSettled([
     fetch('../data/youtube.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('../data/social.json', { cache: 'no-store' }).then(r => r.json()),
@@ -284,249 +315,286 @@ async function loadProjects() {
   state.live.yt = yt.status === 'fulfilled' ? (yt.value.videos || {}) : {};
   state.live.tiktok = social.status === 'fulfilled' ? (social.value.tiktok || {}) : {};
   fillClients();
-  setDirty(false);
-  renderList();
-  status('');
+  setChanges(0);
+  renderBin();
 }
 
 function fillClients() {
   const names = new Set();
   Object.values(state.rows).flat().forEach(r => r.Client && names.add(r.Client));
-  $('clients').replaceChildren(...[...names].sort().map(n => Object.assign(document.createElement('option'), { value: n })));
+  $('clients').replaceChildren(...[...names].sort().map(n => Object.assign(make('option'), { value: n })));
 }
 
-/* ---------- list ---------- */
-
-let changes = 0;
-function setDirty(on) {
-  changes = on ? changes + 1 : 0;
-  state.dirty = on;
-  $('publish').disabled = !on;
-  $('publish').textContent = on ? `Publish ${changes} change${changes === 1 ? '' : 's'}` : 'Publish';
-  $('pending').textContent = on ? 'Not live yet' : '';
+function setChanges(n) {
+  state.changes = n;
+  $('publish').disabled = !n;
+  $('publish-label').textContent = n ? `Publish ${n} change${n === 1 ? '' : 's'}` : 'Up to date';
+  $('publish').classList.toggle('has-changes', !!n);
 }
+
+/* ---------- bin ---------- */
 
 function rowViews(r) {
-  const id = youtubeId(r.Link);
-  const yt = Number(state.live.yt[id]?.viewCount) || 0;
+  const yt = Number(state.live.yt[youtubeId(r.Link)]?.viewCount) || 0;
   const tt = Number(state.live.tiktok[r['TikTok Link']]) || Number(r['TikTok Views']) || 0;
   const ig = Number(r['Instagram Views']) || 0;
-  return { yt, tt, ig, total: yt + tt + ig };
+  return yt + tt + ig;
 }
 
-function renderList() {
+function thumbFor(r) {
+  if (r.Thumbnail) {
+    const pending = state.thumbs.find(t => t.path === r.Thumbnail);
+    if (pending) return pending.url;
+    if (!r.Thumbnail.includes('://')) return `../${r.Thumbnail}`;
+    return r.Thumbnail;
+  }
+  const id = youtubeId(r.Link);
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : 'data:,';
+}
+
+/* _title / _channel: what YouTube said when it was added here (not saved) */
+function titleFor(r) {
+  return r['Video Name'] || state.live.yt[youtubeId(r.Link)]?.title || r._title || 'YouTube video';
+}
+
+const viewsText = n => `${shortCount(n)} view${n === 1 ? '' : 's'}`;
+
+function renderBin() {
   const q = $('search').value.trim().toLowerCase();
   for (const kind of ['short', 'long']) $(`n-${kind}`).textContent = state.rows[kind].length;
-  const list = $('rows');
-  list.replaceChildren();
-  state.rows[state.tab].forEach((r, index) => {
-    const id = youtubeId(r.Link);
-    const title = r['Video Name'] || state.live.yt[id]?.title || '(YouTube title)';
-    if (q && !`${title} ${r.Client}`.toLowerCase().includes(q)) return;
+  const bin = $('bin');
+  bin.className = `bin bin--${state.tab}`;
+  bin.replaceChildren();
 
-    const li = document.createElement('li');
-    const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'row' + (r.Link ? '' : ' row--skipped')
-      + (state.editing?.kind === state.tab && state.editing.index === index ? ' is-editing' : '');
-    row.addEventListener('click', () => startEdit(state.tab, index));
-    const img = document.createElement('img');
+  const add = make('button', 'tile tile--add');
+  add.type = 'button';
+  add.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  add.append(make('span', null, state.tab === 'short' ? 'Add a Short' : 'Add a video'), make('kbd', null, 'N'));
+  add.addEventListener('click', () => openDrawer(null));
+  bin.appendChild(add);
+
+  /* Newest (end of the CSV) first, so what you just added is next to Add */
+  const rows = state.rows[state.tab].map((r, index) => ({ r, index })).reverse();
+  let shown = 0;
+  for (const { r, index } of rows) {
+    const title = titleFor(r);
+    if (q && !`${title} ${r.Client}`.toLowerCase().includes(q)) continue;
+    shown += 1;
+
+    const tile = make('button', 'tile' + (r.Link ? '' : ' tile--hidden'));
+    tile.type = 'button';
+    tile.setAttribute('aria-label', `Edit ${title}`);
+    tile.addEventListener('click', () => openDrawer({ kind: state.tab, index }));
+
+    const img = make('img');
     img.alt = '';
     img.loading = 'lazy';
-    img.src = r.Thumbnail && !r.Thumbnail.includes('://') ? `../${r.Thumbnail}`
-      : (id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : 'data:,');
-    const info = document.createElement('span');
-    info.className = 'row-info';
-    const t = document.createElement('strong');
-    t.textContent = title;
-    const meta = document.createElement('span');
-    const v = rowViews(r);
-    meta.textContent = [r.Client || 'No client', v.total ? `${shortCount(v.total)} views` : '']
-      .filter(Boolean).join(' · ');
-    info.append(t, meta);
-    const tags = document.createElement('span');
-    tags.className = 'row-tags';
-    for (const tag of [r.Badge, r.Format, !r.Link && 'Hidden'].filter(Boolean)) {
-      tags.appendChild(Object.assign(document.createElement('span'), { className: 'tag', textContent: tag }));
-    }
-    row.append(img, info, tags);
-    li.appendChild(row);
-    list.appendChild(li);
-  });
-  if (!list.children.length) {
-    const li = document.createElement('li');
-    li.className = 'empty';
-    li.textContent = q ? 'Nothing matches that search.' : 'No projects here yet.';
-    list.appendChild(li);
+    img.src = thumbFor(r);
+    img.onerror = () => { img.onerror = null; img.src = 'data:,'; };
+
+    const top = make('span', 'tile-top');
+    if (r._status) top.append(make('span', 'chip chip--gold', r._status));
+    for (const tag of [r.Badge, r.Format, !r.Link && 'Hidden'].filter(Boolean)) top.append(make('span', 'chip', tag));
+
+    const info = make('span', 'tile-info');
+    info.append(make('strong', null, title));
+    const views = rowViews(r);
+    info.append(make('span', null, [r.Client || r._channel || 'No client', r['Views Text'] || (views ? viewsText(views) : '')].filter(Boolean).join(' · ')));
+
+    tile.append(img, top, info);
+    bin.appendChild(tile);
   }
+  if (q && !shown) bin.appendChild(make('p', 'bin-empty', `Nothing matches “${$('search').value.trim()}”.`));
 }
 
-document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
-  state.tab = btn.dataset.tab;
-  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
-  renderList();
-}));
-$('search').addEventListener('input', renderList);
+document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  renderBin();
+}
+$('search').addEventListener('input', renderBin);
 
-/* ---------- form ---------- */
+/* ---------- drawer ---------- */
 
 const form = $('form');
 const kindOf = () => form.elements.kind.value;
+let lastFocus = null;
+let lookupSeq = 0;
+let lookedUp = null;
+let lastMeta = null;
 
-function resetForm() {
+function openDrawer(target) {
+  lastFocus = document.activeElement;
   form.reset();
-  state.editing = null;
+  state.editing = target;
   lookedUp = null;
   $('thumb').value = '';
-  $('drop-text').textContent = "Drop an image, or leave blank for YouTube's";
-  clearPreview();
-  $('form-title').textContent = 'Add a project';
-  $('save').textContent = 'Add project';
-  $('cancel').hidden = true;
-  $('delete').hidden = true;
-  $('more').open = false;
-  updateMoreHint();
-  if (typeof renderList === 'function' && state.rows) renderList();
-}
+  $('drop-text').textContent = 'Custom thumbnail: drop an image or click';
+  $('dupe').hidden = true;
 
-/* Open "More options" by itself when the project already uses one of them */
-function updateMoreHint() {
-  const used = [];
-  if ($('name').value) used.push('name');
-  if ($('tt-link').value || $('tt-views').value) used.push('TikTok');
-  if ($('ig-link').value || $('ig-views').value) used.push('Instagram');
-  if ($('thumb').value) used.push('thumbnail');
-  if (form.elements.Badge.value || form.elements['Views Text'].value) used.push('badge');
-  $('more-hint').textContent = used.length ? `Set: ${used.join(', ')}` : 'TikTok, Instagram, thumbnail…';
-  return used.length > 0;
-}
-form.addEventListener('input', updateMoreHint);
-
-function startEdit(kind, index) {
-  const r = state.rows[kind][index];
-  resetForm();
-  state.editing = { kind, index };
-  for (const el of form.elements) {
-    if (el.name && el.name in r && el.type !== 'radio' && el.type !== 'file') el.value = r[el.name];
+  if (target) {
+    const r = state.rows[target.kind][target.index];
+    for (const el of form.elements) {
+      if (el.name && el.name in r && el.type !== 'radio' && el.type !== 'file') el.value = r[el.name];
+    }
+    form.elements.kind.value = target.kind === 'long' ? 'long' : ((r.Format || '').toLowerCase() === 'square' ? 'square' : 'short');
+    if (r.Thumbnail) $('drop-text').textContent = `${r.Thumbnail.split('/').pop()} · drop a new one to replace`;
+    $('drawer-title').textContent = 'Edit project';
+    $('save').textContent = 'Save';
+    $('delete').hidden = false;
+  } else {
+    form.elements.kind.value = state.tab === 'long' ? 'long' : 'short';
+    $('drawer-title').textContent = 'New project';
+    $('save').textContent = 'Add to bin';
+    $('delete').hidden = true;
   }
-  form.elements.kind.value = kind === 'long' ? 'long' : (r.Format.toLowerCase() === 'square' ? 'square' : 'short');
-  if (r.Thumbnail) $('drop-text').textContent = `${r.Thumbnail.split('/').pop()} (drop a new one to replace it)`;
-  $('form-title').textContent = 'Edit project';
-  $('save').textContent = 'Save changes';
-  $('cancel').hidden = false;
-  $('delete').hidden = false;
-  $('more').open = updateMoreHint();
-  renderList();
   lookupYouTube();
-  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  $('scrim').hidden = false;
+  $('drawer').hidden = false;
+  requestAnimationFrame(() => document.body.classList.add('drawer-open'));
+  $('drawer').querySelector('.drawer-body').scrollTop = 0;
+  setTimeout(() => (target ? $('save') : $('link')).focus({ preventScroll: true }), 60);
 }
 
-$('cancel').addEventListener('click', resetForm);
+function closeDrawer() {
+  document.body.classList.remove('drawer-open');
+  setTimeout(() => { $('drawer').hidden = true; $('scrim').hidden = true; }, 200);
+  state.editing = null;
+  /* The bin may have been redrawn: fall back to the Add tile */
+  (lastFocus?.isConnected ? lastFocus : document.querySelector('.tile--add'))?.focus();
+}
+
+$('close').addEventListener('click', closeDrawer);
+$('cancel').addEventListener('click', closeDrawer);
+$('scrim').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('drawer').hidden) closeDrawer();
+  if (e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && $('drawer').hidden && !$('app').hidden
+      && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openDrawer(null); }
+});
+
+/* Keep Tab inside the open drawer */
+$('drawer').addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const items = [...$('drawer').querySelectorAll('button:not([hidden]):not(:disabled), input:not([type=hidden]):not([type=radio]), input[type=radio]:checked, [href]')]
+    .filter(el => el.offsetParent !== null || el.type === 'file');
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 $('delete').addEventListener('click', () => {
   const { kind, index } = state.editing || {};
   const r = state.rows[kind]?.[index];
-  if (!r) return;
-  const title = r['Video Name'] || state.live.yt[youtubeId(r.Link)]?.title || 'this project';
-  if (!confirm(`Delete "${title}"? It goes from the site when you publish.`)) return;
+  if (!r || !confirm(`Delete “${titleFor(r)}”? It leaves the site when you publish.`)) return;
   state.rows[kind].splice(index, 1);
-  resetForm();
-  setDirty(true);
-  status('Deleted. Publish to remove it from the site.', 'ok');
-})
+  setChanges(state.changes + 1);
+  closeDrawer();
+  renderBin();
+  toast('Deleted. Publish to take it off the site.', 'ok');
+});
 
-function clearPreview() {
-  $('preview').classList.add('is-empty');
-  $('preview-img').src = 'data:,';
-  $('preview-title').textContent = 'The video shows up here';
-  $('preview-meta').textContent = '';
-  $('dupe').hidden = true;
-  $('name').placeholder = 'Blank: YouTube title';
-  $('client').placeholder = 'Blank: YouTube channel';
+/* ---------- YouTube lookup ---------- */
+
+function setPreview(img, title, meta, empty) {
+  $('preview').classList.toggle('is-empty', empty);
+  $('preview-img').src = img || 'data:,';
+  $('preview-title').textContent = title;
+  $('preview-meta').textContent = meta;
 }
 
-let lookupSeq = 0;
-let lookedUp = null;
 async function lookupYouTube() {
   const link = $('link').value.trim();
   const id = youtubeId(link);
-  /* Same video as last time: nothing to redo (and no layout jump on blur) */
+  $('preview').classList.toggle('is-tall', kindOf() !== 'long');
   if (id && id === lookedUp) return;
   lookedUp = id;
   const seq = ++lookupSeq;
   $('dupe').hidden = true;
-  if (!id) { clearPreview(); return; }
+  if (!id) {
+    setPreview(null, 'Paste a YouTube link', link ? "That doesn't look like a YouTube video link." : 'The title, channel and thumbnail fill in by themselves.', true);
+    $('name').placeholder = 'YouTube title';
+    $('client').placeholder = 'YouTube channel';
+    return;
+  }
 
-  /* Same video already listed? */
   for (const kind of ['short', 'long']) {
     state.rows[kind].forEach((r, i) => {
       if (youtubeId(r.Link) === id && !(state.editing?.kind === kind && state.editing.index === i)) {
-        $('dupe').textContent = `Already in ${kind === 'short' ? 'Shorts' : 'Long form'}${r['Video Name'] ? `: ${r['Video Name']}` : ''}.`;
+        $('dupe').textContent = `Already in ${kind === 'short' ? 'Shorts' : 'Long form'}: ${titleFor(r)}`;
         $('dupe').hidden = false;
       }
     });
   }
-  if (!state.editing && link.includes('/shorts/') && kindOf() === 'long') form.elements.kind.value = 'short';
+  if (!state.editing && link.includes('/shorts/') && kindOf() === 'long') {
+    form.elements.kind.value = 'short';
+    $('preview').classList.add('is-tall');
+  }
 
-  $('preview-img').src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
-  $('preview-title').textContent = state.live.yt[id]?.title || 'Looking up…';
-  $('preview-meta').textContent = '';
-  $('preview').classList.remove('is-empty');
+  const known = state.live.yt[id];
+  const img = $('thumb').value ? thumbFor({ Thumbnail: $('thumb').value }) : `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  setPreview(img, known?.title || 'Looking it up…', '', false);
   try {
     const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`);
     if (!res.ok) throw new Error(res.status);
     const meta = await res.json();
     if (seq !== lookupSeq) return;
-    $('preview-title').textContent = meta.title;
-    const views = state.live.yt[id]?.viewCount;
-    $('preview-meta').textContent = meta.author_name + (views ? ` · ${shortCount(views)} YouTube views` : '');
-    $('name').placeholder = `Blank: ${meta.title}`;
-    $('client').placeholder = `Blank: ${meta.author_name}`;
+    const views = known?.viewCount;
+    setPreview(img, meta.title, meta.author_name + (views ? ` · ${viewsText(views)} on YouTube` : ''), false);
+    lastMeta = { id, title: meta.title, channel: meta.author_name };
+    $('name').placeholder = meta.title;
+    $('client').placeholder = meta.author_name;
   } catch {
-    if (seq === lookupSeq) $('preview-title').textContent = "Couldn't look this video up (private or deleted?)";
+    if (seq === lookupSeq) setPreview(img, "Couldn't look this video up", 'It may be private or deleted. You can still add it.', false);
   }
 }
-/* Looked up as you paste or type, so the preview is there before you click Add */
+
 let lookupTimer = 0;
 $('link').addEventListener('input', () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(lookupYouTube, 300); });
 $('link').addEventListener('change', lookupYouTube);
+form.addEventListener('change', e => {
+  if (e.target.name === 'kind') $('preview').classList.toggle('is-tall', kindOf() !== 'long');
+});
 
-/* Find on TikTok / Instagram: opens their search in a new tab */
 function searchTerms() {
   const id = youtubeId($('link').value);
-  const title = $('name').value || state.live.yt[id]?.title || $('preview-title').textContent || '';
-  const who = $('client').value || '';
-  return `${who} ${title}`.replace(/\s+/g, ' ').trim();
+  const title = $('name').value || state.live.yt[id]?.title || (lookedUp ? $('preview-title').textContent : '');
+  return `${$('client').value || ''} ${title}`.replace(/\s+/g, ' ').trim();
 }
 $('tt-find').addEventListener('click', () =>
   window.open(`https://www.tiktok.com/search?q=${encodeURIComponent(searchTerms())}`, '_blank', 'noopener'));
 $('ig-find').addEventListener('click', () =>
   window.open(`https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(searchTerms())}`, '_blank', 'noopener'));
 
-/* Thumbnail: resized to max 1080px and saved as WebP (JPEG where the browser
-   can't make WebP), named from the video title in lowercase-with-hyphens */
+/* ---------- thumbnail ---------- */
+
+/* Resized to max 1080px, saved as WebP (JPEG where the browser can't),
+   named from the video title in lowercase-with-hyphens */
 async function takeThumb(file) {
-  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return status('Use a PNG, JPG or WebP image.', 'error');
+  if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('Use a PNG, JPG or WebP image.', 'error');
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 1080 / Math.max(bmp.width, bmp.height));
-  const canvas = Object.assign(document.createElement('canvas'), {
-    width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+  const canvas = Object.assign(make('canvas'), { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
   canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
   let blob = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.85));
   if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.88));
   const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
 
-  const base = slug($('name').value || state.live.yt[youtubeId($('link').value)]?.title || file.name.replace(/\.\w+$/, ''));
+  const id = youtubeId($('link').value);
+  const base = slug($('name').value || state.live.yt[id]?.title || (lookedUp ? $('preview-title').textContent : '') || file.name.replace(/\.\w+$/, ''));
   const taken = new Set([...Object.values(state.rows).flat().map(r => r.Thumbnail), ...state.thumbs.map(t => t.path)]);
   let path = `images/thumb/${base}.${ext}`;
   for (let n = 2; taken.has(path); n++) path = `images/thumb/${base}-${n}.${ext}`;
 
   const base64 = b64.fromBytes(new Uint8Array(await blob.arrayBuffer()));
   state.thumbs = state.thumbs.filter(t => t.path !== $('thumb').value);
-  state.thumbs.push({ path, base64 });
+  state.thumbs.push({ path, base64, url: URL.createObjectURL(blob) });
   $('thumb').value = path;
-  $('drop-text').textContent = `${file.name} ✓ uploads when you publish`;
-  updateMoreHint();
+  $('drop-text').textContent = `${file.name} · uploads when you publish`;
+  $('preview-img').src = state.thumbs.at(-1).url;
+  $('preview').classList.remove('is-empty');
 }
 $('thumb-file').addEventListener('change', e => takeThumb(e.target.files[0]));
 const drop = $('drop');
@@ -534,10 +602,15 @@ drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add(
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); takeThumb(e.dataTransfer.files[0]); });
 
+/* ---------- save to bin ---------- */
+
 form.addEventListener('submit', e => {
   e.preventDefault();
   const link = $('link').value.trim();
-  if (!youtubeId(link) && !/\.(mp4|webm)(\?|$)/i.test(link)) return status('Paste a YouTube link (or a video file link).', 'error');
+  if (!youtubeId(link) && !/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(link)) {
+    $('link').focus();
+    return toast('Paste a YouTube link first.', 'error');
+  }
 
   const row = {};
   for (const el of form.elements) {
@@ -545,11 +618,11 @@ form.addEventListener('submit', e => {
   }
   for (const col of ['TikTok Views', 'Instagram Views']) {
     const n = parseCount(row[col]);
-    if (n === null) return status(`${col}: use a number like 86000, 86K or 1.2M.`, 'error');
+    if (n === null) return toast(`${col}: use a number like 86000, 86K or 1.2M.`, 'error');
     row[col] = n;
   }
   for (const col of ['TikTok Link', 'Instagram Link']) {
-    if (row[col] && !/^https:\/\//.test(row[col])) return status(`${col}: paste the full https:// link.`, 'error');
+    if (row[col] && !/^https:\/\//.test(row[col])) return toast(`${col}: paste the full https:// link.`, 'error');
   }
 
   const kind = kindOf() === 'long' ? 'long' : 'short';
@@ -557,20 +630,20 @@ form.addEventListener('submit', e => {
 
   if (state.editing) {
     const { kind: from, index } = state.editing;
-    const merged = { ...state.rows[from][index], ...row };
-    if (from === kind) state.rows[kind][index] = merged;      /* stays in place */
+    const old = state.rows[from][index];
+    const merged = { ...old, ...row, _status: old._status === 'New' ? 'New' : 'Edited' };
+    if (from === kind) state.rows[kind][index] = merged;
     else { state.rows[from].splice(index, 1); state.rows[kind].push(merged); }
-    status('Saved. Publish when you\'re done to put it on the site.', 'ok');
+    toast('Saved to the bin. Publish when you’re done.', 'ok');
   } else {
-    state.rows[kind].push(row);
-    status('Added. Publish when you\'re done to put it on the site.', 'ok');
+    const meta = lastMeta?.id === youtubeId(link) ? lastMeta : null;
+    state.rows[kind].push({ ...row, _status: 'New', _title: meta?.title, _channel: meta?.channel });
+    toast('Added to the bin. Publish when you’re done.', 'ok');
   }
-  state.tab = kind;
-  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === kind)));
-  setDirty(true);
+  setChanges(state.changes + 1);
   fillClients();
-  resetForm();
-  renderList();
+  setTab(kind);
+  closeDrawer();
 });
 
 /* ---------- publish ---------- */
@@ -578,43 +651,49 @@ form.addEventListener('submit', e => {
 $('publish').addEventListener('click', async () => {
   const btn = $('publish');
   btn.disabled = true;
-  status('Publishing…');
+  $('publish-label').textContent = 'Publishing…';
   try {
-    /* Stop if the CSVs changed on GitHub after this page loaded them */
-    for (const [kind, path] of Object.entries(FILES)) {
-      const now = await readRepoFile(path);
-      if (now.sha !== state.files[kind].sha) {
-        throw new Error(`${path} changed on GitHub since you opened this page. Copy your changes, reload, and add them again.`);
+    if (DEMO) {
+      await sleep(900);
+    } else {
+      /* Stop if the CSVs changed on GitHub after this page loaded them */
+      for (const [kind, path] of Object.entries(FILES)) {
+        const now = await readRepoFile(path);
+        if (now.sha !== state.files[kind].sha) {
+          throw new Error(`${path} changed on GitHub since you opened this page. Reload and make your changes again.`);
+        }
+      }
+      const files = Object.entries(FILES).map(([kind, path]) =>
+        ({ path, base64: b64.fromText(toCsv(headerFor(kind), state.rows[kind])) }));
+      const used = new Set(Object.values(state.rows).flat().map(r => r.Thumbnail));
+      files.push(...state.thumbs.filter(t => used.has(t.path)));
+      await commitFiles(files, 'Projects: update from admin page');
+      for (const kind of Object.keys(FILES)) {
+        state.files[kind].sha = (await readRepoFile(FILES[kind])).sha;
+        state.files[kind].header = headerFor(kind);
       }
     }
-    const files = Object.entries(FILES).map(([kind, path]) =>
-      ({ path, base64: b64.fromText(toCsv(headerFor(kind), state.rows[kind])) }));
-    const used = new Set(Object.values(state.rows).flat().map(r => r.Thumbnail));
-    files.push(...state.thumbs.filter(t => used.has(t.path)));
-
-    const sha = await commitFiles(files, 'Projects: update from admin page');
     state.thumbs = [];
-    for (const kind of Object.keys(FILES)) {
-      state.files[kind].sha = (await readRepoFile(FILES[kind])).sha;
-      state.files[kind].header = headerFor(kind);
-    }
-    setDirty(false);
-    status(`Published (${sha.slice(0, 7)}). The site updates in about 2 minutes, with fresh YouTube and TikTok views.`, 'ok');
+    Object.values(state.rows).flat().forEach(r => { delete r._status; });
+    setChanges(0);
+    renderBin();
+    toast(DEMO ? 'Preview: nothing was published.' : 'Published. The site updates in about 2 minutes.', 'ok');
   } catch (err) {
-    status(`Couldn't publish: ${err.message}`, 'error');
-    btn.disabled = false;
+    setChanges(state.changes);
+    toast(`Couldn't publish: ${err.message}`, 'error');
   }
 });
 
 /* Rebuild without changes (fresh views). Needs the token's Actions permission. */
 $('refresh').addEventListener('click', async () => {
+  if (DEMO) return toast('Preview: nothing was refreshed.', 'ok');
   try {
     await gh(`/repos/${REPO}/actions/workflows/deploy.yml/dispatches`, { method: 'POST', body: { ref: BRANCH } });
-    status('Rebuild started. Fresh views will be live in about 2 minutes.', 'ok');
+    toast('Refreshing. New view counts are live in about 2 minutes.', 'ok');
   } catch (err) {
-    status(err.status === 403
-      ? 'This token has no Actions permission. Add "Actions: Read and write" to it on GitHub, or just wait for the daily rebuild.'
-      : `Couldn't start a rebuild: ${err.message}`, 'error');
+    toast(err.status === 403
+      ? 'This token can’t start rebuilds. Add “Actions: Read and write” to it on GitHub, or wait for the daily refresh.'
+      : `Couldn't refresh: ${err.message}`, 'error');
   }
 });
 

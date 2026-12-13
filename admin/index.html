@@ -8,179 +8,170 @@
 	<meta http-equiv="Content-Security-Policy"
 		content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com https://www.youtube.com; img-src 'self' https://i.ytimg.com data: blob:; base-uri 'none'; form-action 'none'">
 	<meta name="referrer" content="no-referrer">
-	<title>Projects · EditorNixie admin</title>
+	<title>Admin · EditorNixie</title>
 	<link rel="icon" href="../images/website-icon.png">
 	<link rel="stylesheet" href="admin.css">
 </head>
 <body>
-	<header class="bar">
-		<a class="brand" href="../">Editor<span>Nixie</span></a>
-		<span class="bar-title">Projects</span>
-		<div class="bar-actions" id="bar-actions" hidden>
-			<span class="pending" id="pending"></span>
-			<button type="button" class="btn primary" id="publish" disabled>Publish</button>
-			<button type="button" class="link-btn" id="lock">Lock</button>
+
+	<!-- Preview mode (?demo on this Mac): real projects, nothing is saved -->
+	<div class="demo-strip" id="demo-strip" hidden>Preview mode · nothing you do here is saved</div>
+
+	<!-- ============ LOCK SCREEN ============ -->
+	<main class="gate" id="unlock" hidden>
+		<div class="gate-panel">
+			<div class="gate-bar"><span><i class="rec"></i>ADMIN / LOCKED</span><span>TC 00:00:00:00</span></div>
+			<div class="gate-body">
+				<p class="wordmark">Editor<span>Nixie</span></p>
+				<form id="unlock-form" class="gate-form">
+					<label class="sr-only" for="unlock-pw">Password</label>
+					<input type="password" id="unlock-pw" autocomplete="current-password" placeholder="Password" required autofocus>
+					<button type="submit" class="btn btn-gold">Unlock</button>
+				</form>
+				<p class="gate-msg" id="unlock-msg" role="alert"></p>
+				<a class="quiet-link" href="?setup">Set up or change password</a>
+			</div>
 		</div>
-	</header>
+	</main>
 
-	<p class="status" id="status" role="status" aria-live="polite"></p>
+	<!-- ============ SETUP ============ -->
+	<main class="gate" id="setup" hidden>
+		<div class="gate-panel gate-panel--wide">
+			<div class="gate-bar"><span>ADMIN / SETUP</span><span>3 STEPS</span></div>
+			<form class="gate-body setup" id="setup-form">
+				<h1>Set up the admin page</h1>
+				<ol class="setup-steps">
+					<li>
+						<b>Make a GitHub token</b>
+						<span>GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Repository:
+							only <code>Nxrnt.github.io</code>. Permission: <code>Contents: Read and write</code>
+							(add <code>Actions: Read and write</code> for “Refresh views”).</span>
+						<input type="password" id="setup-token" autocomplete="off" placeholder="Paste it: github_pat_…" required>
+					</li>
+					<li>
+						<b>Choose a password</b>
+						<span>14+ characters. A few random words works well. Don't reuse one.</span>
+						<input type="password" id="setup-pw" autocomplete="new-password" minlength="14" placeholder="Password" required>
+						<input type="password" id="setup-pw2" autocomplete="new-password" minlength="14" placeholder="Same password again" required>
+					</li>
+					<li>
+						<b>Save</b>
+						<span>Only the encrypted token is stored, in <code>admin/vault.json</code>.</span>
+						<button type="submit" class="btn btn-gold">Encrypt and save</button>
+					</li>
+				</ol>
+				<p class="gate-msg" id="setup-msg" role="alert"></p>
+			</form>
+		</div>
+	</main>
 
-	<!-- Unlock: password decrypts the GitHub token in admin/vault.json -->
-	<section class="card narrow" id="unlock" hidden>
-		<h1>Unlock</h1>
-		<form id="unlock-form">
-			<label class="field">
-				<span>Password</span>
-				<input type="password" id="unlock-pw" autocomplete="current-password" required autofocus>
-			</label>
-			<button type="submit" class="btn primary">Unlock</button>
-		</form>
-		<p class="note"><a href="?setup">Set up again or change the password</a></p>
-	</section>
+	<!-- ============ APP ============ -->
+	<div class="app" id="app" hidden>
 
-	<!-- Setup: encrypt a GitHub token with a password and commit it -->
-	<section class="card narrow" id="setup" hidden>
-		<h1>Set up</h1>
-		<ol class="steps">
-			<li>On GitHub: <b>Settings → Developer settings → Fine-grained tokens → Generate new token</b>.</li>
-			<li>Repository access: <b>Only select repositories → Nxrnt.github.io</b>.</li>
-			<li>Permissions: <b>Contents: Read and write</b>. Optional: <b>Actions: Read and write</b>, for the
-				"Refresh views" button.</li>
-			<li>Paste it below and pick a long password (14+ characters; a few random words works well).</li>
-		</ol>
-		<form id="setup-form">
-			<label class="field">
-				<span>GitHub token</span>
-				<input type="password" id="setup-token" autocomplete="off" required placeholder="github_pat_…">
-			</label>
-			<label class="field">
-				<span>New password</span>
-				<input type="password" id="setup-pw" autocomplete="new-password" minlength="14" required>
-			</label>
-			<label class="field">
-				<span>Password again</span>
-				<input type="password" id="setup-pw2" autocomplete="new-password" minlength="14" required>
-			</label>
-			<button type="submit" class="btn primary">Encrypt and save</button>
-		</form>
-		<p class="note">Only the encrypted token is saved (in <code>admin/vault.json</code>, public). Anyone who guesses
-			the password can edit this repo's files, so make it long and don't reuse it.</p>
-	</section>
-
-	<!-- Editor -->
-	<main class="layout" id="app" hidden>
-
-		<!-- One job at a time: paste a link, check it, add it. Extras are folded away. -->
-		<form class="card form" id="form" autocomplete="off">
-			<div class="form-head">
-				<h2 id="form-title">Add a project</h2>
-				<button type="button" class="link-btn" id="cancel" hidden>Cancel</button>
+		<header class="top">
+			<p class="wordmark wordmark--sm">Editor<span>Nixie</span></p>
+			<div class="switch" role="tablist" aria-label="Format">
+				<button type="button" role="tab" data-tab="short" aria-selected="true">Shorts <b id="n-short">0</b></button>
+				<button type="button" role="tab" data-tab="long" aria-selected="false">Long form <b id="n-long">0</b></button>
 			</div>
-
-			<label class="field">
-				<span>YouTube link</span>
-				<input type="url" name="Link" id="link" placeholder="Paste a YouTube link" required>
-			</label>
-
-			<!-- Always takes its space, so nothing below it moves when a link is looked up -->
-			<div class="preview is-empty" id="preview">
-				<img id="preview-img" src="data:," alt="">
-				<div>
-					<strong id="preview-title">The video shows up here</strong>
-					<span id="preview-meta"></span>
-					<span class="warn" id="dupe" hidden></span>
-				</div>
+			<input type="search" class="search" id="search" placeholder="Search projects" aria-label="Search projects">
+			<div class="top-right">
+				<button type="button" class="quiet-link" id="refresh">Refresh views</button>
+				<button type="button" class="quiet-link" id="lock">Lock</button>
+				<button type="button" class="btn btn-gold publish" id="publish" disabled>
+					<span id="publish-label">Up to date</span>
+				</button>
 			</div>
+		</header>
 
-			<fieldset class="field">
-				<legend>Format</legend>
-				<div class="seg">
-					<label><input type="radio" name="kind" value="short" checked> Short</label>
-					<label><input type="radio" name="kind" value="square"> Square</label>
-					<label><input type="radio" name="kind" value="long"> Long form</label>
+		<!-- Bin: an Add tile, then every project as a card -->
+		<main class="bin" id="bin"></main>
+
+		<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+	</div>
+
+	<!-- ============ EDITOR DRAWER ============ -->
+	<div class="scrim" id="scrim" hidden></div>
+	<aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
+		<form id="form" autocomplete="off" novalidate>
+			<header class="drawer-head">
+				<h2 id="drawer-title">New project</h2>
+				<button type="button" class="icon-btn" id="close" aria-label="Close">
+					<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+				</button>
+			</header>
+
+			<div class="drawer-body">
+				<!-- The video as it will look; fills in when a link is pasted -->
+				<div class="hero-preview is-empty" id="preview">
+					<img id="preview-img" src="data:," alt="">
+					<div class="hero-preview-text">
+						<strong id="preview-title">Paste a YouTube link</strong>
+						<span id="preview-meta">The title, channel and thumbnail fill in by themselves.</span>
+					</div>
 				</div>
-			</fieldset>
 
-			<label class="field">
-				<span>Client</span>
-				<input name="Client" id="client" list="clients" placeholder="Blank: YouTube channel">
-				<datalist id="clients"></datalist>
-			</label>
+				<input type="url" class="link-input" name="Link" id="link" placeholder="youtube.com/shorts/…" aria-label="YouTube link">
+				<p class="warn" id="dupe" hidden></p>
 
-			<details class="more" id="more">
-				<summary>More options <span class="more-hint" id="more-hint">TikTok, Instagram, thumbnail…</span></summary>
-				<div class="more-body">
-					<label class="field">
-						<span>Video name</span>
-						<input name="Video Name" id="name" placeholder="Blank: YouTube title">
+				<div class="seg" role="radiogroup" aria-label="Format">
+					<label><input type="radio" name="kind" value="short" checked><span>Short</span></label>
+					<label><input type="radio" name="kind" value="square"><span>Square</span></label>
+					<label><input type="radio" name="kind" value="long"><span>Long form</span></label>
+				</div>
+
+				<div class="grid2">
+					<label class="f"><span>Client</span>
+						<input name="Client" id="client" list="clients" placeholder="YouTube channel">
+						<datalist id="clients"></datalist>
 					</label>
+					<label class="f"><span>Title on card</span>
+						<input name="Video Name" id="name" placeholder="YouTube title">
+					</label>
+				</div>
 
-					<div class="field">
-						<div class="field-label">
-							<span>TikTok</span>
-							<button type="button" class="link-btn" id="tt-find">Search TikTok ↗</button>
-						</div>
-						<div class="pair">
-							<input type="url" name="TikTok Link" id="tt-link" placeholder="Video link (views update itself)">
-							<input name="TikTok Views" id="tt-views" placeholder="Views" aria-label="TikTok views">
-						</div>
+				<section class="group">
+					<h3>Views elsewhere</h3>
+					<div class="platform">
+						<span class="platform-name">TikTok</span>
+						<input type="url" name="TikTok Link" id="tt-link" placeholder="Link · views update by themselves" aria-label="TikTok link">
+						<input name="TikTok Views" id="tt-views" placeholder="Views" aria-label="TikTok views">
+						<button type="button" class="quiet-link" id="tt-find">Search ↗</button>
 					</div>
-
-					<div class="field">
-						<div class="field-label">
-							<span>Instagram</span>
-							<button type="button" class="link-btn" id="ig-find">Search Instagram ↗</button>
-						</div>
-						<div class="pair">
-							<input type="url" name="Instagram Link" id="ig-link" placeholder="Reel link">
-							<input name="Instagram Views" id="ig-views" placeholder="Views" aria-label="Instagram views">
-						</div>
+					<div class="platform">
+						<span class="platform-name">Instagram</span>
+						<input type="url" name="Instagram Link" id="ig-link" placeholder="Link" aria-label="Instagram link">
+						<input name="Instagram Views" id="ig-views" placeholder="Views" aria-label="Instagram views">
+						<button type="button" class="quiet-link" id="ig-find">Search ↗</button>
 					</div>
+				</section>
 
-					<div class="field">
-						<span>Thumbnail</span>
-						<label class="drop" id="drop">
-							<input type="file" id="thumb-file" accept="image/png,image/jpeg,image/webp">
-							<span id="drop-text">Drop an image, or leave blank for YouTube's</span>
-						</label>
-						<input type="hidden" name="Thumbnail" id="thumb">
-					</div>
-
-					<div class="pair">
-						<label class="field">
-							<span>Badge</span>
+				<section class="group">
+					<h3>Card extras</h3>
+					<label class="drop" id="drop">
+						<input type="file" id="thumb-file" accept="image/png,image/jpeg,image/webp">
+						<span id="drop-text">Custom thumbnail: drop an image or click</span>
+					</label>
+					<input type="hidden" name="Thumbnail" id="thumb">
+					<div class="grid2">
+						<label class="f"><span>Badge</span>
 							<input name="Badge" list="badges" placeholder="e.g. Trial">
 							<datalist id="badges"><option>Trial</option><option>Promo</option><option>Scripted</option></datalist>
 						</label>
-						<label class="field">
-							<span>Views text</span>
+						<label class="f"><span>Text instead of views</span>
 							<input name="Views Text" placeholder="e.g. Trial edit">
 						</label>
 					</div>
-				</div>
-			</details>
-
-			<div class="form-actions">
-				<button type="submit" class="btn primary" id="save">Add project</button>
-				<button type="button" class="link-btn danger" id="delete" hidden>Delete project</button>
+				</section>
 			</div>
+
+			<footer class="drawer-foot">
+				<button type="button" class="quiet-link danger" id="delete" hidden>Delete</button>
+				<button type="button" class="btn" id="cancel">Cancel</button>
+				<button type="submit" class="btn btn-gold" id="save">Add to bin</button>
+			</footer>
 		</form>
-
-		<section class="card list" aria-label="Projects">
-			<div class="list-head">
-				<div class="tabs" role="tablist">
-					<button type="button" role="tab" data-tab="short" aria-selected="true">Shorts <b id="n-short"></b></button>
-					<button type="button" role="tab" data-tab="long" aria-selected="false">Long form <b id="n-long"></b></button>
-				</div>
-				<input type="search" id="search" placeholder="Search" aria-label="Search projects">
-			</div>
-			<p class="list-tip">Click a project to edit it.</p>
-			<ul class="rows" id="rows"></ul>
-			<div class="list-foot">
-				<button type="button" class="link-btn" id="refresh">Refresh view counts</button>
-			</div>
-		</section>
-	</main>
+	</aside>
 
 	<script src="admin.js"></script>
 </body>
