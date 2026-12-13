@@ -56,6 +56,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      # Writes data/social.json: TikTok play counts for the CSVs' "TikTok Link"
+      # column. Never fails the build (keeps last good counts, else the CSV's).
+      - name: Fetch TikTok views
+        run: python scripts/fetch-tiktok.py
+
       - name: Make small thumbnails
         run: |
           pip install --quiet pillow

@@ -8,6 +8,9 @@
    That script never publishes blank data: if the API fails it keeps the
    last good data or stops the build. Set once on load, in the init below. */
 let ytData = { channels: {}, videos: {} };
+/* TikTok play counts by link, from data/social.json (written at deploy time
+   by scripts/fetch-tiktok.py from the CSVs' "TikTok Link" column) */
+let socialData = { tiktok: {} };
 
 
 /* =====================================================
@@ -772,6 +775,9 @@ function combinedViews(otherViews, youTubeCount) {
      Format           Square for a 1:1 card in the Short row
      Thumbnail        image path, replaces YouTube's thumbnail
      Views Text       shown instead of the view count, e.g. "Trial edit"
+     TikTok Link      optional; its play count is fetched at deploy time
+                      (data/social.json) and replaces "TikTok Views"
+     Instagram Link   optional; kept for the admin page (views stay hand-typed)
    Cells with commas need "quotes" (spreadsheet apps add them on save). */
 
 /* Splits CSV text into rows of cells: quoted cells, "" escapes, CRLF */
@@ -823,6 +829,7 @@ function projectsFromCsv(text) {
       thumb:      get('thumbnail')  || null,
       views:      get('views text') || null,
       preview:    get('preview')    || null, /* optional column, not in the file by default */
+      tiktokLink: get('tiktok link') || null, /* counts fetched at deploy time win over "TikTok Views" */
       otherViews,
     });
   }
@@ -845,6 +852,8 @@ async function enrichProjects(projects) {
 
   const enrich = async (p, vertical) => {
     if (!p) return p;
+    const fetchedTikTok = p.tiktokLink ? socialData.tiktok?.[p.tiktokLink] : null;
+    if (Number(fetchedTikTok) > 0) p = { ...p, otherViews: { ...p.otherViews, tiktok: Number(fetchedTikTok) } };
     const id   = parseYouTubeVideoId(p.link);
     const meta = id ? details[id] : null;
     const rawTitle = p.title || meta?.title;
@@ -2515,7 +2524,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const loadCsv = path => fetch(path, { cache: 'no-store' })
     .then(r => r.ok ? r.text() : Promise.reject(r.status)).then(projectsFromCsv);
 
-  const [shortsRes, longRes, clientsRes, saleRes, siteRes, testimonialsRes, youtubeRes] = await Promise.allSettled([
+  const [shortsRes, longRes, clientsRes, saleRes, siteRes, testimonialsRes, youtubeRes, socialRes] = await Promise.allSettled([
     loadCsv('data/projects/shorts.csv'),
     loadCsv('data/projects/long.csv'),
     fetch('data/clients.json', { cache: 'no-store' }).then(r => r.json()),
@@ -2523,9 +2532,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     fetch('data/site.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/testimonials.json', { cache: 'no-store' }).then(r => r.json()),
     fetch('data/youtube.json', { cache: 'no-store' }).then(r => r.json()),
+    fetch('data/social.json', { cache: 'no-store' }).then(r => r.json()),
   ]);
 
   if (youtubeRes.status === 'fulfilled' && youtubeRes.value) ytData = youtubeRes.value;
+  if (socialRes.status === 'fulfilled' && socialRes.value?.tiktok) socialData = socialRes.value;
 
   const projects     = {
     short: shortsRes.status === 'fulfilled' ? shortsRes.value : [],
