@@ -297,10 +297,13 @@ function fillClients() {
 
 /* ---------- list ---------- */
 
+let changes = 0;
 function setDirty(on) {
+  changes = on ? changes + 1 : 0;
   state.dirty = on;
   $('publish').disabled = !on;
-  $('pending').textContent = on ? 'Unpublished changes' : '';
+  $('publish').textContent = on ? `Publish ${changes} change${changes === 1 ? '' : 's'}` : 'Publish';
+  $('pending').textContent = on ? 'Not live yet' : '';
 }
 
 function rowViews(r) {
@@ -322,40 +325,32 @@ function renderList() {
     if (q && !`${title} ${r.Client}`.toLowerCase().includes(q)) return;
 
     const li = document.createElement('li');
-    li.className = 'row' + (r.Link ? '' : ' row--skipped');
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row' + (r.Link ? '' : ' row--skipped')
+      + (state.editing?.kind === state.tab && state.editing.index === index ? ' is-editing' : '');
+    row.addEventListener('click', () => startEdit(state.tab, index));
     const img = document.createElement('img');
     img.alt = '';
     img.loading = 'lazy';
     img.src = r.Thumbnail && !r.Thumbnail.includes('://') ? `../${r.Thumbnail}`
       : (id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : 'data:,');
-    const info = document.createElement('div');
+    const info = document.createElement('span');
     info.className = 'row-info';
     const t = document.createElement('strong');
     t.textContent = title;
     const meta = document.createElement('span');
     const v = rowViews(r);
-    const bits = [r.Client || 'no client'];
-    if (v.total) bits.push(`${shortCount(v.total)} views`);
-    if (r['TikTok Link']) bits.push('TikTok linked');
-    if (r['Instagram Link']) bits.push('IG linked');
-    if (r.Format) bits.push(r.Format);
-    if (r.Badge) bits.push(r.Badge);
-    if (!r.Link) bits.push('no link: hidden on site');
-    meta.textContent = bits.join(' · ');
+    meta.textContent = [r.Client || 'No client', v.total ? `${shortCount(v.total)} views` : '']
+      .filter(Boolean).join(' · ');
     info.append(t, meta);
-
-    const edit = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Edit' });
-    edit.addEventListener('click', () => startEdit(state.tab, index));
-    const del = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small danger', textContent: 'Delete' });
-    del.setAttribute('aria-label', `Delete ${title}`);
-    del.addEventListener('click', () => {
-      if (!confirm(`Delete "${title}"?`)) return;
-      state.rows[state.tab].splice(index, 1);
-      if (state.editing?.kind === state.tab) resetForm();
-      setDirty(true);
-      renderList();
-    });
-    li.append(img, info, edit, del);
+    const tags = document.createElement('span');
+    tags.className = 'row-tags';
+    for (const tag of [r.Badge, r.Format, !r.Link && 'Hidden'].filter(Boolean)) {
+      tags.appendChild(Object.assign(document.createElement('span'), { className: 'tag', textContent: tag }));
+    }
+    row.append(img, info, tags);
+    li.appendChild(row);
     list.appendChild(li);
   });
   if (!list.children.length) {
@@ -383,12 +378,29 @@ function resetForm() {
   state.editing = null;
   lookedUp = null;
   $('thumb').value = '';
-  $('drop-text').textContent = "Drop an image or click. Blank: YouTube's thumbnail.";
+  $('drop-text').textContent = "Drop an image, or leave blank for YouTube's";
   clearPreview();
   $('form-title').textContent = 'Add a project';
   $('save').textContent = 'Add project';
   $('cancel').hidden = true;
+  $('delete').hidden = true;
+  $('more').open = false;
+  updateMoreHint();
+  if (typeof renderList === 'function' && state.rows) renderList();
 }
+
+/* Open "More options" by itself when the project already uses one of them */
+function updateMoreHint() {
+  const used = [];
+  if ($('name').value) used.push('name');
+  if ($('tt-link').value || $('tt-views').value) used.push('TikTok');
+  if ($('ig-link').value || $('ig-views').value) used.push('Instagram');
+  if ($('thumb').value) used.push('thumbnail');
+  if (form.elements.Badge.value || form.elements['Views Text'].value) used.push('badge');
+  $('more-hint').textContent = used.length ? `Set: ${used.join(', ')}` : 'TikTok, Instagram, thumbnail…';
+  return used.length > 0;
+}
+form.addEventListener('input', updateMoreHint);
 
 function startEdit(kind, index) {
   const r = state.rows[kind][index];
@@ -398,20 +410,35 @@ function startEdit(kind, index) {
     if (el.name && el.name in r && el.type !== 'radio' && el.type !== 'file') el.value = r[el.name];
   }
   form.elements.kind.value = kind === 'long' ? 'long' : (r.Format.toLowerCase() === 'square' ? 'square' : 'short');
-  if (r.Thumbnail) $('drop-text').textContent = r.Thumbnail;
+  if (r.Thumbnail) $('drop-text').textContent = `${r.Thumbnail.split('/').pop()} (drop a new one to replace it)`;
   $('form-title').textContent = 'Edit project';
   $('save').textContent = 'Save changes';
   $('cancel').hidden = false;
+  $('delete').hidden = false;
+  $('more').open = updateMoreHint();
+  renderList();
   lookupYouTube();
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 $('cancel').addEventListener('click', resetForm);
 
+$('delete').addEventListener('click', () => {
+  const { kind, index } = state.editing || {};
+  const r = state.rows[kind]?.[index];
+  if (!r) return;
+  const title = r['Video Name'] || state.live.yt[youtubeId(r.Link)]?.title || 'this project';
+  if (!confirm(`Delete "${title}"? It goes from the site when you publish.`)) return;
+  state.rows[kind].splice(index, 1);
+  resetForm();
+  setDirty(true);
+  status('Deleted. Publish to remove it from the site.', 'ok');
+})
+
 function clearPreview() {
   $('preview').classList.add('is-empty');
   $('preview-img').src = 'data:,';
-  $('preview-title').textContent = 'Paste a link to look the video up';
+  $('preview-title').textContent = 'The video shows up here';
   $('preview-meta').textContent = '';
   $('dupe').hidden = true;
   $('name').placeholder = 'Blank: YouTube title';
@@ -498,7 +525,8 @@ async function takeThumb(file) {
   state.thumbs = state.thumbs.filter(t => t.path !== $('thumb').value);
   state.thumbs.push({ path, base64 });
   $('thumb').value = path;
-  $('drop-text').textContent = `${path} (uploads on Publish)`;
+  $('drop-text').textContent = `${file.name} ✓ uploads when you publish`;
+  updateMoreHint();
 }
 $('thumb-file').addEventListener('change', e => takeThumb(e.target.files[0]));
 const drop = $('drop');
@@ -532,10 +560,10 @@ form.addEventListener('submit', e => {
     const merged = { ...state.rows[from][index], ...row };
     if (from === kind) state.rows[kind][index] = merged;      /* stays in place */
     else { state.rows[from].splice(index, 1); state.rows[kind].push(merged); }
-    status('Updated. Press Publish to save it to the site.', 'ok');
+    status('Saved. Publish when you\'re done to put it on the site.', 'ok');
   } else {
     state.rows[kind].push(row);
-    status('Added. Press Publish to save it to the site.', 'ok');
+    status('Added. Publish when you\'re done to put it on the site.', 'ok');
   }
   state.tab = kind;
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === kind)));

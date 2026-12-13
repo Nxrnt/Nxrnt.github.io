@@ -19,7 +19,7 @@
 		<div class="bar-actions" id="bar-actions" hidden>
 			<span class="pending" id="pending"></span>
 			<button type="button" class="btn primary" id="publish" disabled>Publish</button>
-			<button type="button" class="btn" id="lock">Lock</button>
+			<button type="button" class="link-btn" id="lock">Lock</button>
 		</div>
 	</header>
 
@@ -70,19 +70,23 @@
 	<!-- Editor -->
 	<main class="layout" id="app" hidden>
 
+		<!-- One job at a time: paste a link, check it, add it. Extras are folded away. -->
 		<form class="card form" id="form" autocomplete="off">
-			<h2 id="form-title">Add a project</h2>
+			<div class="form-head">
+				<h2 id="form-title">Add a project</h2>
+				<button type="button" class="link-btn" id="cancel" hidden>Cancel</button>
+			</div>
 
 			<label class="field">
-				<span>YouTube link <em>required</em></span>
-				<input type="url" name="Link" id="link" placeholder="https://youtube.com/shorts/…" required>
+				<span>YouTube link</span>
+				<input type="url" name="Link" id="link" placeholder="Paste a YouTube link" required>
 			</label>
 
 			<!-- Always takes its space, so nothing below it moves when a link is looked up -->
 			<div class="preview is-empty" id="preview">
 				<img id="preview-img" src="data:," alt="">
 				<div>
-					<strong id="preview-title">Paste a link to look the video up</strong>
+					<strong id="preview-title">The video shows up here</strong>
 					<span id="preview-meta"></span>
 					<span class="warn" id="dupe" hidden></span>
 				</div>
@@ -92,87 +96,88 @@
 				<legend>Format</legend>
 				<div class="seg">
 					<label><input type="radio" name="kind" value="short" checked> Short</label>
-					<label><input type="radio" name="kind" value="square"> Square short</label>
+					<label><input type="radio" name="kind" value="square"> Square</label>
 					<label><input type="radio" name="kind" value="long"> Long form</label>
 				</div>
 			</fieldset>
 
-			<div class="two">
-				<label class="field">
-					<span>Client</span>
-					<input name="Client" id="client" list="clients" placeholder="Blank: YouTube channel">
-					<datalist id="clients"></datalist>
-				</label>
-				<label class="field">
-					<span>Video name</span>
-					<input name="Video Name" id="name" placeholder="Blank: YouTube title">
-				</label>
-			</div>
+			<label class="field">
+				<span>Client</span>
+				<input name="Client" id="client" list="clients" placeholder="Blank: YouTube channel">
+				<datalist id="clients"></datalist>
+			</label>
 
-			<div class="social">
-				<div class="social-head">
-					<h3>TikTok</h3>
-					<button type="button" class="btn small" id="tt-find">Find on TikTok</button>
+			<details class="more" id="more">
+				<summary>More options <span class="more-hint" id="more-hint">TikTok, Instagram, thumbnail…</span></summary>
+				<div class="more-body">
+					<label class="field">
+						<span>Video name</span>
+						<input name="Video Name" id="name" placeholder="Blank: YouTube title">
+					</label>
+
+					<div class="field">
+						<div class="field-label">
+							<span>TikTok</span>
+							<button type="button" class="link-btn" id="tt-find">Search TikTok ↗</button>
+						</div>
+						<div class="pair">
+							<input type="url" name="TikTok Link" id="tt-link" placeholder="Video link (views update itself)">
+							<input name="TikTok Views" id="tt-views" placeholder="Views" aria-label="TikTok views">
+						</div>
+					</div>
+
+					<div class="field">
+						<div class="field-label">
+							<span>Instagram</span>
+							<button type="button" class="link-btn" id="ig-find">Search Instagram ↗</button>
+						</div>
+						<div class="pair">
+							<input type="url" name="Instagram Link" id="ig-link" placeholder="Reel link">
+							<input name="Instagram Views" id="ig-views" placeholder="Views" aria-label="Instagram views">
+						</div>
+					</div>
+
+					<div class="field">
+						<span>Thumbnail</span>
+						<label class="drop" id="drop">
+							<input type="file" id="thumb-file" accept="image/png,image/jpeg,image/webp">
+							<span id="drop-text">Drop an image, or leave blank for YouTube's</span>
+						</label>
+						<input type="hidden" name="Thumbnail" id="thumb">
+					</div>
+
+					<div class="pair">
+						<label class="field">
+							<span>Badge</span>
+							<input name="Badge" list="badges" placeholder="e.g. Trial">
+							<datalist id="badges"><option>Trial</option><option>Promo</option><option>Scripted</option></datalist>
+						</label>
+						<label class="field">
+							<span>Views text</span>
+							<input name="Views Text" placeholder="e.g. Trial edit">
+						</label>
+					</div>
 				</div>
-				<input type="url" name="TikTok Link" id="tt-link" placeholder="TikTok video link">
-				<label class="field inline">
-					<span>Views</span>
-					<input name="TikTok Views" id="tt-views" placeholder="With a link, fetched on publish">
-				</label>
-			</div>
-
-			<div class="social">
-				<div class="social-head">
-					<h3>Instagram</h3>
-					<button type="button" class="btn small" id="ig-find">Find on Instagram</button>
-				</div>
-				<input type="url" name="Instagram Link" id="ig-link" placeholder="Instagram reel link">
-				<label class="field inline">
-					<span>Views</span>
-					<input name="Instagram Views" id="ig-views" placeholder="Type from the app, e.g. 86K">
-				</label>
-			</div>
-
-			<div class="two">
-				<label class="field">
-					<span>Badge</span>
-					<input name="Badge" list="badges" placeholder="Optional, e.g. Trial">
-					<datalist id="badges"><option>Trial</option><option>Promo</option><option>Scripted</option></datalist>
-				</label>
-				<label class="field">
-					<span>Views text</span>
-					<input name="Views Text" placeholder="Optional, e.g. Trial edit">
-				</label>
-			</div>
-
-			<div class="field">
-				<span>Thumbnail</span>
-				<label class="drop" id="drop">
-					<input type="file" id="thumb-file" accept="image/png,image/jpeg,image/webp">
-					<span id="drop-text">Drop an image or click. Blank: YouTube's thumbnail.</span>
-				</label>
-				<input type="hidden" name="Thumbnail" id="thumb">
-			</div>
+			</details>
 
 			<div class="form-actions">
 				<button type="submit" class="btn primary" id="save">Add project</button>
-				<button type="button" class="btn" id="cancel" hidden>Cancel</button>
+				<button type="button" class="link-btn danger" id="delete" hidden>Delete project</button>
 			</div>
 		</form>
 
-		<section class="card list">
+		<section class="card list" aria-label="Projects">
 			<div class="list-head">
 				<div class="tabs" role="tablist">
 					<button type="button" role="tab" data-tab="short" aria-selected="true">Shorts <b id="n-short"></b></button>
 					<button type="button" role="tab" data-tab="long" aria-selected="false">Long form <b id="n-long"></b></button>
 				</div>
-				<input type="search" id="search" placeholder="Search title or client" aria-label="Search projects">
+				<input type="search" id="search" placeholder="Search" aria-label="Search projects">
 			</div>
+			<p class="list-tip">Click a project to edit it.</p>
 			<ul class="rows" id="rows"></ul>
 			<div class="list-foot">
-				<p class="note">Changes stay here until you press Publish, which saves them to GitHub in one commit.
-					The site updates about 2 minutes later.</p>
-				<button type="button" class="btn small" id="refresh">Refresh views now</button>
+				<button type="button" class="link-btn" id="refresh">Refresh view counts</button>
 			</div>
 		</section>
 	</main>
